@@ -1,27 +1,20 @@
-# Nordic Quiz Arena – Version 1.0 Startpaket
+# Nordic Quiz Arena V1.2 – neues Lobby-Design
 
-Eigenständiges Projekt. PARZELLE 24 wird nicht verändert.
-
-## Lokal starten
-Benötigt Node.js 20+.
-1. `npm install`
-2. Master-Passwort setzen:
-   - PowerShell: `$env:MASTER_PASSWORD="DeinSicheresPasswort"`
-   - Linux/macOS: `export MASTER_PASSWORD="DeinSicheresPasswort"`
-3. Sitzungsschlüssel setzen (empfohlen):
-   - PowerShell: `$env:SESSION_SECRET="EinLangerZufaelligerGeheimerWert"`
-   - Linux/macOS: `export SESSION_SECRET="EinLangerZufaelligerGeheimerWert"`
-4. `npm start`
-5. `http://localhost:3000` öffnen.
+Dieses Paket baut auf V1.1 auf. Der bestehende Server, die Master-Anmeldung,
+die Raum-Erstellung, der Beitritt per Code/Einladungslink, Live-Spielerliste,
+Offline-Erkennung, Wiederbeitritt und Master-Spielerentfernung bleiben erhalten.
 
 ## Render
-Neues Web Service aus diesem eigenen Projekt/Repository erstellen.
-Build Command: `npm install`
-Start Command: `npm start`
-Environment Variables: `MASTER_PASSWORD`, `SESSION_SECRET`, `NODE_ENV=production`.
+- Build Command: `npm install`
+- Start Command: `npm start`
+- Benötigte Umgebungsvariablen: `MASTER_PASSWORD`, `SESSION_SECRET`, `NODE_ENV=production`
 
-## In dieser ersten Version enthalten
-Homepage, Master-Anmeldung, Lobby-Erstellung (1–20 Plätze), Spielcode, Einladungslink, Spielerbeitritt, eindeutige Spielernamen pro Lobby und Live-Spielerliste.
+## Änderungen in V1.2
+- Neue schwarz-rote Premium-Gaming-Oberfläche.
+- Original-Logos von Nordic Heero und Jesberg Gaming.
+- Neue Spielerlobby mit Spielerliste, Online-/Offline-Status und Raum-Info.
+- Der nicht gewünschte Schriftzug „MULTIPLAYER QUIZSHOW“ ist nicht enthalten.
 
-## Noch nicht produktionsfertig
-Lobbys werden derzeit nur im Arbeitsspeicher gehalten und gehen bei Serverneustart verloren. Dauerhafte Speicherung, sichere Passwortänderung im Dashboard, Wiederverbindung mit stabiler Spielerkennung, Rate-Limits und vollständige Sicherheitstests folgen in späteren Schritten. Ein Serverneustart aus der Anwendung benötigt später eine gesicherte Hosting-Integration.
+Hinweis: Quizmodus, Fragenzahl, Antwortzeit und Punkte sind noch nicht Teil
+der aktiven Serverfunktionen. Die Lobby zeigt diese Werte daher als noch
+nicht festgelegt an, statt nicht vorhandene Funktionen vorzutäuschen.

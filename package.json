@@ -1,1 +1,18 @@
-{"name":"nordic-quiz-arena","version":"1.0.0","private":true,"main":"server.js","scripts":{"start":"node server.js"},"engines":{"node":">=20"},"dependencies":{"express":"^4.21.2","express-session":"^1.18.1","socket.io":"^4.8.1"}}
+{
+  "name": "nordic-quiz-arena",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Nordic Quiz Arena Multiplayer-Prototyp mit neuem Lobby-Design",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "socket.io": "^4.8.1"
+  }
+}

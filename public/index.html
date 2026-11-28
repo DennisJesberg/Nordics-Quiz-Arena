@@ -1,5 +1,114 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nordic Quiz Arena</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><div class="brand">NORDIC <b>Quiz Arena</b></div><p>Deine Bühne. Dein Quiz. Dein Wettbewerb.</p></header><main>
-<section id="home" class="panel"><h1>Willkommen bei Nordic Quiz Arena</h1><p>Wähle aus, wie du teilnehmen möchtest.</p><button id="showMaster" class="primary">Masterbereich</button> <button id="showJoin">Spiel beitreten</button></section>
-<section id="master" class="panel hidden"><button class="back">Zurück</button><h2>Masterbereich</h2><div id="loginBox"><label>Master-Passwort<input id="password" type="password"></label><button id="login" class="primary">Anmelden</button><p id="loginMsg"></p></div><div id="masterBox" class="hidden"><label>Maximale Spielerzahl: <b id="maxVal">20</b><input id="max" type="range" min="1" max="20" value="20"></label><button id="create" class="primary">Spiel erstellen</button><div id="lobby" class="hidden"><h3>Lobby erstellt</h3><p>Spielcode: <strong id="code"></strong></p><p>Einladungslink: <a id="invite"></a></p><p id="count"></p><ul id="hostPlayers"></ul></div><button id="logout">Abmelden</button></div></section>
-<section id="join" class="panel hidden"><button class="back">Zurück</button><h2>Spiel beitreten</h2><label>Spielcode<input id="roomCode" maxlength="6" placeholder="A7K9PQ"></label><label>Spielername<input id="playerName" maxlength="20"></label><button id="joinBtn" class="primary">Lobby beitreten</button><p id="joinMsg"></p><div id="playerLobby" class="hidden"><h3>Du bist dabei!</h3><p>Warte auf den Master.</p><ul id="playerList"></ul></div></section></main><footer>Nordic Quiz Arena · Multiplayer-Prototyp</footer><script src="/socket.io/socket.io.js"></script><script src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <title>Nordic Quiz Arena</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <img class="brand-logo nordic-logo" src="/assets/nordic-heero.png" alt="Nordic Heero">
+    <div class="brand-center">
+      <div class="brand-title"><span>Nordic Quiz</span> <em>Arena</em></div>
+      <p>Gemeinsam spielen. Wissen zeigen. Punkte sammeln.</p>
+    </div>
+    <img class="brand-logo jesberg-logo" src="/assets/jesberg-gaming.png" alt="Jesberg Gaming">
+  </header>
+
+  <main class="app-shell">
+    <section id="home" class="panel home-panel">
+      <div class="eyebrow">WILLKOMMEN</div>
+      <h1>Nordic Quiz Arena</h1>
+      <p class="intro">Gemeinsam spielen. Wissen zeigen. Punkte sammeln.</p>
+      <div class="home-actions">
+        <button id="showMaster" class="action-card">
+          <span class="action-icon">♛</span><strong>Masterbereich</strong><small>Quizraum erstellen und verwalten</small>
+        </button>
+        <button id="showJoin" class="action-card">
+          <span class="action-icon">🎮</span><strong>Spiel beitreten</strong><small>Mit Spielcode oder Einladungslink</small>
+        </button>
+      </div>
+    </section>
+
+    <section id="master" class="panel master-panel hidden">
+      <button class="back secondary">← Zurück</button>
+      <div class="section-heading"><span class="heading-icon">♛</span><div><h2>Spielleiter (Master)</h2><p>Deinen Quizraum vorbereiten</p></div></div>
+      <div id="loginBox" class="form-card">
+        <label>Master-Passwort<input id="password" type="password" autocomplete="current-password" placeholder="Passwort eingeben"></label>
+        <button id="login" class="primary">Anmelden</button>
+        <p id="loginMsg" class="message" aria-live="polite"></p>
+      </div>
+      <div id="masterBox" class="hidden">
+        <div class="settings-card">
+          <label class="range-label">Maximale Spielerzahl <strong><span id="maxVal">20</span> / 20</strong>
+            <input id="max" type="range" min="1" max="20" value="20">
+          </label>
+          <button id="create" class="primary">＋ Quizraum erstellen</button>
+        </div>
+        <div id="lobby" class="room-created hidden">
+          <h3>Quizraum erstellt</h3>
+          <div class="room-code-line"><span>Quizraum-Code</span><strong id="code"></strong><button id="copyCode" class="secondary">Code kopieren</button></div>
+          <p class="invite-label">Einladungslink</p><a id="invite" target="_blank" rel="noopener"></a>
+          <p id="count" class="count-line"></p>
+          <ul id="hostPlayers" class="player-list"></ul>
+        </div>
+        <button id="logout" class="secondary">Abmelden</button>
+      </div>
+    </section>
+
+    <section id="join" class="join-view hidden">
+      <div id="joinForm" class="panel join-form">
+        <button class="back secondary">← Zurück</button>
+        <div class="section-heading"><span class="heading-icon">🎮</span><div><h2>Spiel beitreten</h2><p>Gib deinen Spielcode und Spielernamen ein</p></div></div>
+        <label>Spielcode<input id="roomCode" maxlength="6" placeholder="z. B. A1B2C3" autocomplete="off" autocapitalize="characters"></label>
+        <label>Spielername<input id="playerName" maxlength="20" autocomplete="nickname" placeholder="Dein Name"></label>
+        <button id="joinBtn" class="primary join-submit">Lobby beitreten</button>
+        <p id="joinMsg" class="message" aria-live="polite"></p>
+      </div>
+
+      <div id="playerLobby" class="lobby-screen hidden">
+        <div class="lobby-topline">
+          <div class="top-chip"><span>Quizraum:</span><strong id="playerRoomCode">------</strong><button id="copyPlayerCode" class="copy-button" title="Code kopieren">▢</button></div>
+          <div class="top-chip player-count-chip"><span>Spieler:</span><strong id="playerCount">0 / 20</strong></div>
+        </div>
+        <div class="lobby-grid">
+          <section class="lobby-card players-card">
+            <h2><span>♟</span> Spielerlobby</h2>
+            <ul id="playerList" class="player-list lobby-player-list"></ul>
+            <div id="emptyPlayers" class="empty-state hidden"><span>♟</span><p>Du bist der erste Spieler im Raum.</p></div>
+          </section>
+          <section class="lobby-card waiting-card">
+            <h2><span>♟</span> Warten auf den Spielstart</h2>
+            <div class="waiting-art"><div class="arena-emblem">?</div><div class="controller controller-left">✣</div><div class="controller controller-right">●</div></div>
+            <div class="waiting-message">
+              <strong id="waitingTitle">Du bist dabei!</strong>
+              <p id="playerStatus">Der Spielleiter bereitet das Quiz vor. Bitte warten …</p>
+              <div class="pulse-dots"><i></i><i></i><i></i></div>
+            </div>
+          </section>
+          <section class="lobby-card info-card">
+            <h2><span>ⓘ</span> Raum-Info</h2>
+            <div class="info-row"><span>Quizraum:</span><strong id="infoCode">------</strong></div>
+            <div class="info-row"><span>Spieler:</span><strong id="infoCount">0 / 20</strong></div>
+            <div class="info-row"><span>Spielleiter:</span><strong>Master</strong></div>
+            <div class="info-row"><span>Modus:</span><strong>Noch nicht gestartet</strong></div>
+            <div class="info-row"><span>Fragen:</span><strong>–</strong></div>
+            <div class="info-row"><span>Antwortzeit:</span><strong>Wird festgelegt</strong></div>
+            <div class="info-row"><span>Punkte pro Frage:</span><strong>Wird festgelegt</strong></div>
+          </section>
+        </div>
+        <div class="lobby-footer">
+          <button id="leaveRoom" class="danger-button">⇦ <span>Raum verlassen</span></button>
+          <div class="connection-status"><i></i><span id="connectionText">Verbunden – Warte auf den Spielleiter</span></div>
+          <div class="footer-placeholder"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
