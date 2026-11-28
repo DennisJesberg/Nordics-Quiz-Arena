@@ -1,7 +1,8 @@
 const express=require("express"),http=require("http"),session=require("express-session"),crypto=require("crypto");
 const {Server}=require("socket.io");
 const app=express(),server=http.createServer(app),io=new Server(server);
-const PORT=process.env.PORT||3000, PASSWORD=process.env.MASTER_PASSWORD||"BitteSofortAendern123!";
+const PORT=process.env.PORT||3000, PASSWORD=process.env.MASTER_PASSWORD
+console.log("Master-Passwort geladen:", Boolean(PASSWORD), "Länge:", PASSWORD?.length || 0);
 app.use(express.json());
 const sessions=session({secret:process.env.SESSION_SECRET||crypto.randomBytes(32).toString("hex"),resave:false,saveUninitialized:false,cookie:{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",maxAge:28800000}});
 app.use(sessions);io.engine.use(sessions);app.use(express.static("public"));
