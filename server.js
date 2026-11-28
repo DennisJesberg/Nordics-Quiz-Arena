@@ -54,6 +54,7 @@ function roomView(room) {
   return {
     code: room.code,
     maxPlayers: room.maxPlayers,
+    settings: room.settings || { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
     players: [...room.players.entries()].map(([id, player]) => ({
       id,
       name: player.name,
@@ -92,6 +93,7 @@ app.post("/api/rooms", requireMaster, (req, res) => {
   const room = {
     code,
     maxPlayers,
+    settings: { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
     players: new Map(),
     removedNames: new Set()
   };
@@ -200,6 +202,51 @@ io.on("connection", socket => {
       io.to(roomCode).emit("room:update", roomView(room));
     }
     callback?.({ ok: true });
+  });
+
+  socket.on("host:update-settings", ({ code, settings } = {}, callback = () => {}) => {
+    if (!sess?.isMaster) return callback({ error: "Master-Anmeldung erforderlich." });
+    const roomCode = String(code || socket.data.hostCode || "").toUpperCase();
+    const room = rooms.get(roomCode);
+    if (!room) return callback({ error: "Lobby nicht gefunden." });
+    const next = settings || {};
+    room.settings = {
+      masterPlays: next.masterPlays !== false,
+      answerTime: Math.max(1, Math.min(20, parseInt(next.answerTime, 10) || 20)),
+      pointsPerQuestion: Math.max(1, Math.min(1000, parseInt(next.pointsPerQuestion, 10) || 100))
+    };
+    callback({ ok: true, room: roomView(room) });
+    io.to(roomCode).emit("room:update", roomView(room));
+  });
+
+  socket.on("host:update-capacity", ({ code, maxPlayers } = {}, callback = () => {}) => {
+    if (!sess?.isMaster) return callback({ error: "Master-Anmeldung erforderlich." });
+    const roomCode = String(code || socket.data.hostCode || "").toUpperCase();
+    const room = rooms.get(roomCode);
+    if (!room) return callback({ error: "Lobby nicht gefunden." });
+    const nextMax = Math.max(1, Math.min(20, parseInt(maxPlayers, 10) || room.maxPlayers));
+    if (nextMax < room.players.size) return callback({ error: "Maximale Spielerzahl liegt unter der aktuellen Spielerzahl." });
+    room.maxPlayers = nextMax;
+    callback({ ok: true, room: roomView(room) });
+    io.to(roomCode).emit("room:update", roomView(room));
+  });
+
+  socket.on("host:reset-room", ({ code } = {}, callback = () => {}) => {
+    if (!sess?.isMaster) return callback({ error: "Master-Anmeldung erforderlich." });
+    const roomCode = String(code || socket.data.hostCode || "").toUpperCase();
+    const room = rooms.get(roomCode);
+    if (!room) return callback({ error: "Lobby nicht gefunden." });
+    for (const [playerId, player] of room.players.entries()) {
+      const playerSocket = player.socketId ? io.sockets.sockets.get(player.socketId) : null;
+      if (playerSocket) {
+        playerSocket.emit("player:removed", { message: "Der Spielraum wurde vom Master zurückgesetzt." });
+        playerSocket.leave(roomCode);
+      }
+    }
+    room.players.clear();
+    room.removedNames.clear();
+    callback({ ok: true, room: roomView(room) });
+    io.to(roomCode).emit("room:update", roomView(room));
   });
 
   socket.on("host:remove-player", ({ code, playerId } = {}, callback = () => {}) => {

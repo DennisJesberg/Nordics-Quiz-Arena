@@ -1,20 +1,21 @@
-# Nordic Quiz Arena V1.2 – neues Lobby-Design
+# Nordic Quiz Arena V1.3 – Master-Dashboard
 
-Dieses Paket baut auf V1.1 auf. Der bestehende Server, die Master-Anmeldung,
-die Raum-Erstellung, der Beitritt per Code/Einladungslink, Live-Spielerliste,
-Offline-Erkennung, Wiederbeitritt und Master-Spielerentfernung bleiben erhalten.
+V1.3 ergänzt das neue Master-Dashboard im abgestimmten schwarz-roten Premium-Gaming-Stil.
+Die Original-Logos wurden unverändert übernommen.
 
-## Render
+Enthalten:
+- Master-Anmeldung (unverändert)
+- Quizraum-Erstellung mit 1–20 Spielerplätzen
+- Automatischer Wechsel vom Erstellen zum Master-Dashboard
+- Live-Spielerliste mit Online-/Offline-Status und Entfernen-Funktion
+- Einstellungen für Spielerlimit, Master-Teilnahme, Antwortzeit (max. 20 Sekunden) und Punkte pro Frage
+- Raum zurücksetzen und Spieler entfernen
+- Bestehende Spielerlobby und Beitritt per Code/Einladungslink
+
+Noch nicht implementiert: Fragenverwaltung, Kategorien, Ereigniskarten und der eigentliche Quizablauf.
+Der Button „Quiz starten“ und die vier Verwaltungs-Kacheln sind deshalb sichtbar, aber noch deaktiviert.
+
+Render:
 - Build Command: `npm install`
 - Start Command: `npm start`
-- Benötigte Umgebungsvariablen: `MASTER_PASSWORD`, `SESSION_SECRET`, `NODE_ENV=production`
-
-## Änderungen in V1.2
-- Neue schwarz-rote Premium-Gaming-Oberfläche.
-- Original-Logos von Nordic Heero und Jesberg Gaming.
-- Neue Spielerlobby mit Spielerliste, Online-/Offline-Status und Raum-Info.
-- Der nicht gewünschte Schriftzug „MULTIPLAYER QUIZSHOW“ ist nicht enthalten.
-
-Hinweis: Quizmodus, Fragenzahl, Antwortzeit und Punkte sind noch nicht Teil
-der aktiven Serverfunktionen. Die Lobby zeigt diese Werte daher als noch
-nicht festgelegt an, statt nicht vorhandene Funktionen vorzutäuschen.
+- Environment: `MASTER_PASSWORD`, `SESSION_SECRET`, `NODE_ENV=production`

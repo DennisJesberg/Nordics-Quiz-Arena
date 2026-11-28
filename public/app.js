@@ -77,12 +77,12 @@ $("login").onclick = async () => {
   } catch { setMessage("loginMsg", "Server momentan nicht erreichbar."); }
 };
 
-$("logout").onclick = async () => {
+async function masterLogout() {
   await fetch("/api/master/logout", { method: "POST" });
-  $("masterBox").classList.add("hidden");
-  $("loginBox").classList.remove("hidden");
-  $("password").value = "";
-};
+  location.reload();
+}
+$("logout").onclick = masterLogout;
+$("logoutBeforeRoom").onclick = masterLogout;
 
 $("create").onclick = async () => {
   const response = await fetch("/api/rooms", {
@@ -97,9 +97,83 @@ $("create").onclick = async () => {
   $("invite").href = data.inviteUrl;
   $("invite").textContent = data.inviteUrl;
   $("lobby").classList.remove("hidden");
-  $("count").textContent = `0 von ${data.room.maxPlayers} Spielern`;
-  renderPlayers([], $("hostPlayers"), true);
-  socket.emit("host:join", { code }, result => { if (result?.error) alert(result.error); });
+  $("masterDashboard").classList.remove("hidden");
+  $("logoutBeforeRoom").classList.add("hidden");
+  $("dashCode").textContent = code;
+  $("dashInvite").href = data.inviteUrl;
+  $("dashInvite").textContent = data.inviteUrl;
+  $("dashMaxVal").textContent = data.room.maxPlayers;
+  $("masterBox").querySelector(".settings-card").classList.add("hidden");
+  socket.emit("host:join", { code }, result => {
+    if (result?.error) { alert(result.error); return; }
+    updateMasterDashboard(result.room);
+  });
+};
+
+
+function updateMasterDashboard(room) {
+  if (!room) return;
+  latestRoom = room;
+  $("dashCode").textContent = room.code;
+  $("dashCount").textContent = `${room.players.length} / ${room.maxPlayers}`;
+  $("dashMaxVal").textContent = room.maxPlayers;
+  $("masterPlays").checked = room.settings?.masterPlays !== false;
+  $("timeVal").textContent = room.settings?.answerTime ?? 20;
+  $("pointsVal").textContent = room.settings?.pointsPerQuestion ?? 100;
+  renderPlayers(room.players, $("dashboardPlayers"), true);
+  $("masterEmpty").classList.toggle("hidden", room.players.length > 0);
+}
+function saveMasterSettings() {
+  if (role !== "host" || !code) return;
+  socket.emit("host:update-settings", { code, settings: {
+    masterPlays: $("masterPlays").checked,
+    answerTime: Number($("timeVal").textContent),
+    pointsPerQuestion: Number($("pointsVal").textContent)
+  }}, result => {
+    if (result?.error) alert(result.error);
+    else if (result?.room) updateMasterDashboard(result.room);
+  });
+}
+$("masterPlays").onchange = saveMasterSettings;
+$("dashCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText(code); $("dashCopy").textContent = "✓"; }
+  catch { alert("Quizraum-Code: " + code); }
+};
+function adjustValue(id, delta, min, max) {
+  const el = $(id);
+  el.textContent = Math.max(min, Math.min(max, Number(el.textContent) + delta));
+  saveMasterSettings();
+}
+$("maxMinus").onclick = () => {
+  if (latestRoom && latestRoom.players.length > Number($("dashMaxVal").textContent) - 1) return alert("Die Spielerzahl kann nicht kleiner als die bereits beigetretene Spielerzahl sein.");
+  adjustValue("dashMaxVal", -1, 1, 20);
+  // Capacity changes are sent with the same settings event.
+  socket.emit("host:update-capacity", { code, maxPlayers: Number($("dashMaxVal").textContent) }, result => { if (result?.error) alert(result.error); });
+};
+$("maxPlus").onclick = () => {
+  adjustValue("dashMaxVal", 1, 1, 20);
+  socket.emit("host:update-capacity", { code, maxPlayers: Number($("dashMaxVal").textContent) }, result => { if (result?.error) alert(result.error); });
+};
+$("timeMinus").onclick = () => adjustValue("timeVal", -1, 1, 20);
+$("timePlus").onclick = () => adjustValue("timeVal", 1, 1, 20);
+$("pointsMinus").onclick = () => adjustValue("pointsVal", -10, 10, 1000);
+$("pointsPlus").onclick = () => adjustValue("pointsVal", 10, 10, 1000);
+$("resetMasterRoom").onclick = () => {
+  if (!confirm("Möchtest du den Quizraum wirklich zurücksetzen und alle Spieler entfernen?")) return;
+  socket.emit("host:reset-room", { code }, result => {
+    if (result?.error) alert(result.error);
+    else updateMasterDashboard(result.room);
+  });
+};
+$("leaveMasterRoom").onclick = () => {
+  if (!confirm("Quizraum verlassen? Der Raum wird geschlossen und die Spieler werden getrennt.")) return;
+  socket.emit("host:reset-room", { code }, () => {
+    $("masterDashboard").classList.add("hidden");
+    $("masterBox").querySelector(".settings-card").classList.remove("hidden");
+    $("logoutBeforeRoom").classList.remove("hidden");
+    $("lobby").classList.add("hidden");
+    role = ""; code = ""; latestRoom = null;
+  });
 };
 
 $("copyCode").onclick = async () => {
@@ -148,6 +222,7 @@ socket.on("room:update", room => {
   if (role === "host") {
     $("count").textContent = `${room.players.length} von ${room.maxPlayers} Spielern`;
     renderPlayers(room.players, $("hostPlayers"), true);
+    updateMasterDashboard(room);
   } else if (role === "player") {
     updatePlayerLobby(room);
   }

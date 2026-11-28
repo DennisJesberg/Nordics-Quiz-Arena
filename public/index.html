@@ -54,7 +54,50 @@
           <p id="count" class="count-line"></p>
           <ul id="hostPlayers" class="player-list"></ul>
         </div>
-        <button id="logout" class="secondary">Abmelden</button>
+        <section id="masterDashboard" class="master-dashboard hidden">
+          <div class="master-topline">
+            <div class="master-chip">Quizraum: <strong id="dashCode">------</strong><button id="dashCopy" class="copy-button" title="Code kopieren">▢</button></div>
+            <div class="master-chip master-role">♛ <strong>Spielleiter (Master)</strong></div>
+            <div class="master-chip">Spieler: <strong id="dashCount">0 / 20</strong></div>
+          </div>
+          <div class="master-grid">
+            <section class="master-card master-players">
+              <h3>♟ Spielerliste</h3>
+              <div class="master-card-content">
+                <ul id="dashboardPlayers" class="player-list dashboard-player-list"></ul>
+                <div id="masterEmpty" class="empty-state"><span>♟</span><p>Noch keine Spieler im Raum</p></div>
+              </div>
+            </section>
+            <section class="master-card master-control">
+              <h3>🎮 Quiz Steuerung</h3>
+              <div class="control-main">
+                <div class="question-stack"><span>?</span></div>
+                <button id="startQuiz" class="start-quiz" disabled title="Die Quizfunktion wird im nächsten Entwicklungsschritt ergänzt">▶ Quiz starten</button>
+                <p class="coming-soon">Die Quizfunktionen werden als nächster Schritt ergänzt.</p>
+              </div>
+              <div class="master-shortcuts">
+                <button disabled>＋<small>Fragen<br>verwalten</small></button>
+                <button disabled>▱<small>Kategorien</small></button>
+                <button disabled>▥<small>Punkte-<br>Einstellungen</small></button>
+                <button disabled>▢<small>Ereigniskarten</small></button>
+              </div>
+            </section>
+            <section class="master-card master-settings">
+              <h3>⚙ Spiel-Einstellungen</h3>
+              <div class="setting-line"><label for="dashMax">Max. Spieler</label><div class="stepper"><button id="maxMinus" type="button">−</button><strong id="dashMaxVal">20</strong><button id="maxPlus" type="button">＋</button></div></div>
+              <div class="setting-line"><label for="masterPlays">Master spielt mit</label><input id="masterPlays" type="checkbox" checked></div>
+              <div class="setting-line"><label for="answerTime">Antwortzeit (Sek.)</label><div class="stepper"><button id="timeMinus" type="button">−</button><strong id="timeVal">20</strong><button id="timePlus" type="button">＋</button></div></div>
+              <div class="setting-line"><label for="points">Punkte pro Frage</label><div class="stepper"><button id="pointsMinus" type="button">−</button><strong id="pointsVal">100</strong><button id="pointsPlus" type="button">＋</button></div></div>
+            </section>
+          </div>
+          <div class="master-footer">
+            <button id="leaveMasterRoom" class="danger-button">⇦ Quizraum verlassen</button>
+            <div class="connection-status"><i></i><span>Raum bereit</span></div>
+            <button id="resetMasterRoom" class="danger-button">⟳ Raum zurücksetzen</button>
+          </div>
+          <div class="master-links"><span>Einladungslink:</span> <a id="dashInvite" target="_blank" rel="noopener"></a><button id="logout" class="secondary">Abmelden</button></div>
+        </section>
+        <button id="logoutBeforeRoom" class="secondary">Abmelden</button>
       </div>
     </section>
 
