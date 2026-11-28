@@ -175,12 +175,29 @@ io.on("connection", s => {
     if (name.length < 2 || name.length > 20) {
       return cb({ error: "Name muss 2 bis 20 Zeichen lang sein." });
     }
+const existing = [...r.players.entries()].find(
+  ([id, p]) =>
+    p.name.toLocaleLowerCase("de-DE") === name.toLocaleLowerCase("de-DE")
+);
 
-    if ([...r.players.values()].some(
-      p => p.name.toLocaleLowerCase("de-DE") === name.toLocaleLowerCase("de-DE")
-    )) {
-      return cb({ error: "Name in dieser Lobby bereits vergeben." });
-    }
+if (existing) {
+  const [existingId, player] = existing;
+
+  if (player.connected) {
+    return cb({ error: "Name in dieser Lobby bereits vergeben." });
+  }
+
+  player.connected = true;
+  player.socketId = s.id;
+
+  s.data.roomCode = c;
+  s.data.playerId = existingId;
+  s.join(c);
+
+  cb({ ok: true, room: view(r), reconnected: true });
+  io.to(c).emit("room:update", view(r));
+  return;
+}
 
     if (r.players.size >= r.maxPlayers) {
       return cb({ error: "Lobby ist voll." });
