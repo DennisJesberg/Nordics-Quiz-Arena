@@ -1,6 +1,7 @@
 const express=require("express"),http=require("http"),session=require("express-session"),crypto=require("crypto");
 const {Server}=require("socket.io");
 const app=express(),server=http.createServer(app),io=new Server(server);
+app.set("trust proxy", 1);
 const PORT=process.env.PORT||3000, PASSWORD=process.env.MASTER_PASSWORD
 console.log("Master-Passwort geladen:", Boolean(PASSWORD), "Länge:", PASSWORD?.length || 0);
 app.use(express.json());
