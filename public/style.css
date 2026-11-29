@@ -137,3 +137,27 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 /* V1.7 – Gebogener Nordic-Quiz-Schriftzug; Original-Logos bleiben unverändert */
 @media(min-width:1101px){.brand-arc{max-height:124px}}
 @media(max-width:700px){.brand-center{padding:0 2px}.brand-center p{margin-top:5px}}
+
+/* V1.8 – diagonale rote und silberne Lichtstreifen im oberen Header */
+.site-header{isolation:isolate;overflow:hidden}
+.site-header:before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  inset:0;
+  opacity:.95;
+  background:
+    linear-gradient(132deg,transparent 0 7%,rgba(255,20,35,.0) 7.3%,rgba(255,20,35,.95) 7.8%,rgba(255,90,100,.7) 8.1%,transparent 8.7% 18%),
+    linear-gradient(48deg,transparent 0 10%,rgba(255,255,255,.0) 10.3%,rgba(255,255,255,.85) 10.7%,rgba(255,255,255,.25) 11.1%,transparent 11.7% 26%),
+    linear-gradient(128deg,transparent 0 24%,rgba(220,0,22,.0) 24.4%,rgba(235,0,25,.72) 24.9%,rgba(255,90,100,.4) 25.2%,transparent 25.8% 100%),
+    linear-gradient(52deg,transparent 0 76%,rgba(255,255,255,.0) 76.3%,rgba(255,255,255,.75) 76.8%,rgba(255,255,255,.2) 77.2%,transparent 77.8% 100%),
+    linear-gradient(132deg,transparent 0 88%,rgba(255,0,28,.0) 88.3%,rgba(255,0,28,.9) 88.8%,rgba(255,100,110,.45) 89.2%,transparent 89.8% 100%);
+  filter:drop-shadow(0 0 7px rgba(255,0,30,.8));
+}
+.site-header>*{position:relative;z-index:1}
+@media(max-width:700px){
+  .site-header:before{opacity:.62;background:
+    linear-gradient(132deg,transparent 0 8%,rgba(255,20,35,.9) 8.8%,transparent 9.7% 88%,rgba(255,20,35,.9) 89%,transparent 90%),
+    linear-gradient(48deg,transparent 0 14%,rgba(255,255,255,.75) 14.7%,transparent 15.5% 84%,rgba(255,255,255,.7) 84.7%,transparent 85.5%)}
+}
