@@ -183,3 +183,46 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
   .site-header .nordic-logo{width:68px;max-height:105px;transform:translateX(-2px)}
   .site-header .jesberg-logo{width:84px;max-height:105px;transform:translateX(2px)}
 }
+
+/* V3.0 – finaler Bannerlook nach bestätigter Referenz */
+.site-header{
+  isolation:isolate;
+  position:relative;
+  overflow:hidden;
+  min-height:300px;
+  padding:8px 12px;
+  display:grid;
+  grid-template-columns:150px 1fr 170px;
+  align-items:center;
+  gap:0;
+  background:#07080a url('/assets/header-reference.png') center center / 100% 100% no-repeat;
+  border-bottom:3px solid #e7e7e9;
+  box-shadow:0 4px 22px #f0001b66;
+}
+.site-header:before,.site-header:after{content:none}
+.site-header .brand-center{display:none}
+.site-header .brand-logo{
+  position:relative;
+  z-index:2;
+  display:block;
+  max-width:100%;
+  max-height:230px;
+  object-fit:contain;
+}
+.site-header .nordic-logo{
+  width:132px;justify-self:start;transform:translateX(-2px);
+  filter:drop-shadow(0 0 8px rgba(255,0,28,.55));
+}
+.site-header .jesberg-logo{
+  width:155px;justify-self:end;transform:translateX(2px);
+  filter:drop-shadow(0 0 9px rgba(90,255,0,.65));
+}
+@media(max-width:700px){
+ .site-header{
+   min-height:150px;padding:4px 5px;
+   grid-template-columns:75px 1fr 85px;
+   background-size:auto 100%;background-position:center center;
+ }
+ .site-header .nordic-logo{width:68px;max-height:120px}
+ .site-header .jesberg-logo{width:78px;max-height:120px}
+}
