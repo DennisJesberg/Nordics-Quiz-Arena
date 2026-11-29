@@ -11,7 +11,13 @@
   <header class="site-header">
     <img class="brand-logo nordic-logo" src="/assets/nordic-heero.png" alt="Nordic Heero">
     <div class="brand-center">
-      <div class="brand-title"><span>Nordic Quiz</span> <em>Arena</em></div>
+      <div class="brand-title" aria-label="Nordic Quiz Arena">
+      <svg class="brand-arc" viewBox="0 0 620 150" role="img" aria-label="Nordic Quiz">
+        <defs><path id="nordicTitleArc" d="M 38,126 Q 310,-20 582,126"/></defs>
+        <text><textPath href="#nordicTitleArc" startOffset="50%" text-anchor="middle">NORDIC QUIZ</textPath></text>
+      </svg>
+      <div class="arena-title">ARENA</div>
+    </div>
       <p>Gemeinsam spielen. Wissen zeigen. Punkte sammeln.</p>
     </div>
     <img class="brand-logo jesberg-logo" src="/assets/jesberg-gaming.png" alt="Jesberg Gaming">
