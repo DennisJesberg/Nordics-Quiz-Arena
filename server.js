@@ -58,7 +58,8 @@ function roomView(room) {
     players: [...room.players.entries()].map(([id, player]) => ({
       id,
       name: player.name,
-      connected: player.connected
+      connected: player.connected,
+      points: Number.isFinite(Number(player.points)) ? Number(player.points) : 0
     }))
   };
 }

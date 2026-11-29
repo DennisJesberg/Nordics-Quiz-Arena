@@ -80,9 +80,7 @@ function updatePlayerLobby(room) {
   latestRoom = room;
   const count = `${room.players.length} / ${room.maxPlayers}`;
   $("playerCount").textContent = count;
-  $("infoCount").textContent = count;
   $("playerRoomCode").textContent = room.code;
-  $("infoCode").textContent = room.code;
   renderPlayers(room.players, $("playerList"));
   $("emptyPlayers").classList.toggle("hidden", room.players.length > 0);
   renderRanking(room.players);

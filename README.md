@@ -1,17 +1,19 @@
-# Nordic Quiz Arena V1.5 – Spieler-Rangliste
+# Nordic Quiz Arena V1.6 – Ranglistenanzeige korrigiert
 
-Änderung gegenüber V1.4:
-- Der rechte Bereich der Spielerlobby zeigt jetzt eine Rangliste statt Raum-Info.
-- Tabelle: Platz, Spieler, Punkte.
-- Spielernamen werden aus der Live-Spielerliste des Raums übernommen.
-- Punkte starten aktuell bei 0; echte Punktevergabe und Sortierung nach Quiz-Ergebnissen
-  werden mit dem Quiz- und Wertungssystem implementiert.
+Fehlerbehebung gegenüber V1.5:
+- Die Spielerlobby hat seit V1.4 keine Raum-Info-Felder `infoCount` und `infoCode` mehr.
+- Veraltete JavaScript-Zugriffe auf diese entfernten Elemente wurden entfernt.
+- Dadurch läuft `updatePlayerLobby()` weiter und rendert die Spielerliste sowie die Rangliste.
+- Die Server-Raumdaten liefern für jeden Spieler einen Punktewert (anfangs 0).
 
 Unverändert:
-- Master-Dashboard und Master-Anmeldung
-- Lobby-Erstellung und Beitritt per Code/Einladungslink
-- Live-Verbindungsstatus
-- Original-Logos
+- Masterbereich und Master-Anmeldung
+- Lobby-Erstellung, Beitritt per Code/Einladungslink
+- Live-Spielerzahl und Verbindungsstatus
+- Layout und Original-Logos
+
+Hinweis:
+- Punkte starten bei 0. Die echte Punktevergabe nach Quizfragen wird mit dem Quizsystem ergänzt.
 
 Render:
 - Build Command: `npm install`
