@@ -4,7 +4,7 @@
 html{min-height:100%;background:#050607}
 body{margin:0;min-height:100vh;color:#f7f7f8;font-family:Roboto,Arial,sans-serif;background:radial-gradient(ellipse at 50% 0,#262326 0,#0a0a0c 45%,#030304 100%);overflow-x:hidden}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(120deg,transparent 48%,#555 49%,transparent 50%);background-size:120px 120px}
-.site-header{position:relative;z-index:1;min-height:178px;padding:12px clamp(16px,5vw,82px);display:grid;grid-template-columns:170px 1fr 210px;align-items:center;gap:20px;border-bottom:3px solid #d9d9dc;box-shadow:0 4px 22px #f0001b55;background:linear-gradient(180deg,#171719,#080809 80%)}
+.site-header{position:relative;z-index:1;min-height:210px;padding:12px clamp(16px,5vw,82px);display:grid;grid-template-columns:170px 1fr 210px;align-items:center;gap:20px;border-bottom:3px solid #d9d9dc;box-shadow:0 4px 22px #f0001b55;background:linear-gradient(180deg,#171719,#080809 80%)}
 .site-header:after{content:"";position:absolute;left:15%;right:15%;bottom:-3px;height:4px;background:linear-gradient(90deg,transparent,var(--red),#fff,var(--red),transparent);box-shadow:0 0 16px var(--red)}
 .brand-logo{display:block;max-width:100%;max-height:145px;object-fit:contain;filter:drop-shadow(0 0 10px #f20d1d55)}
 .nordic-logo{width:140px;justify-self:start}.jesberg-logo{width:190px;justify-self:end}
@@ -138,33 +138,48 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 @media(min-width:1101px){.brand-arc{max-height:124px}}
 @media(max-width:700px){.brand-center{padding:0 2px}.brand-center p{margin-top:5px}}
 
-/* V2.0 – Banner mit geschwungenen, mehrlagigen Rot-/Silberbändern und Wabenstruktur */
+
+
+
+
+
+/* V2.6 – NORDIC QUIZ leicht gebogen, ARENA darunter */
 .site-header{
   isolation:isolate;
+  position:relative;
   overflow:hidden;
-  background:#08090b url('/assets/header-ribbons.svg') center top / 100% 100% no-repeat;
+  min-height:245px;
+  padding:8px 8px;
+  display:grid;
+  grid-template-columns:112px 1fr 145px;
+  align-items:center;
+  gap:0;
+  background:#07080a url('/assets/header-reference.png') center center / 100% 100% no-repeat;
+  border-bottom:3px solid #d9d9dc;
+  box-shadow:0 4px 22px #f0001b55;
 }
-.site-header:before{
-  content:"";
-  position:absolute;
-  z-index:0;
-  pointer-events:none;
-  inset:0;
-  background:
-    radial-gradient(ellipse at 50% 52%,rgba(0,0,0,.10) 0%,rgba(0,0,0,.05) 45%,rgba(0,0,0,.18) 100%);
-}
-.site-header:after{
+.site-header:before,.site-header:after{content:none}
+.site-header .brand-center{display:none}
+.site-header .brand-logo{
+  position:relative;
   z-index:2;
-  height:4px;
-  background:linear-gradient(90deg,transparent 0%,#6d0711 8%,#f20d1d 23%,#fff 50%,#f20d1d 77%,#6d0711 92%,transparent 100%);
-  box-shadow:0 0 9px #f20d1d,0 0 20px #f20d1d88;
+  display:block;
+  max-width:100%;
+  max-height:150px;
+  object-fit:contain;
+  filter:drop-shadow(0 0 5px rgba(255,255,255,.75)) drop-shadow(0 0 15px rgba(255,0,28,.65));
 }
-.site-header>*{position:relative;z-index:1}
-.site-header .brand-logo{filter:drop-shadow(0 0 12px rgba(255,0,28,.48))}
-@media(max-width:1100px){
-  .site-header{background-size:auto 100%;background-position:center top}
-}
+.site-header .nordic-logo{width:132px;justify-self:start;transform:translateX(-4px)}
+.site-header .jesberg-logo{width:168px;justify-self:end;transform:translateX(4px);filter:drop-shadow(0 0 5px rgba(255,255,255,.55)) drop-shadow(0 0 17px rgba(80,255,0,.7))}
 @media(max-width:700px){
-  .site-header{background-size:auto 100%;background-position:center top}
-  .site-header:before{background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.28))}
+  .site-header{
+    min-height:155px;
+    padding:5px 4px;
+    grid-template-columns:72px 1fr 88px;
+    gap:0;
+    background-size:auto 100%;
+    background-position:center center;
+  }
+  .site-header .nordic-logo{width:68px;max-height:105px;transform:translateX(-2px)}
+  .site-header .jesberg-logo{width:84px;max-height:105px;transform:translateX(2px)}
 }
