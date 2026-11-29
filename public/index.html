@@ -131,15 +131,14 @@
               <div class="pulse-dots"><i></i><i></i><i></i></div>
             </div>
           </section>
-          <section class="lobby-card info-card">
-            <h2><span>ⓘ</span> Raum-Info</h2>
-            <div class="info-row"><span>Quizraum:</span><strong id="infoCode">------</strong></div>
-            <div class="info-row"><span>Spieler:</span><strong id="infoCount">0 / 20</strong></div>
-            <div class="info-row"><span>Spielleiter:</span><strong>Master</strong></div>
-            <div class="info-row"><span>Modus:</span><strong>Noch nicht gestartet</strong></div>
-            <div class="info-row"><span>Fragen:</span><strong>–</strong></div>
-            <div class="info-row"><span>Antwortzeit:</span><strong>Wird festgelegt</strong></div>
-            <div class="info-row"><span>Punkte pro Frage:</span><strong>Wird festgelegt</strong></div>
+          <section class="lobby-card ranking-card">
+            <h2><span>🏆</span> Rangliste</h2>
+            <div class="ranking-wrap">
+              <table class="ranking-table">
+                <thead><tr><th>Platz</th><th>Spieler</th><th>Punkte</th></tr></thead>
+                <tbody id="rankingBody"><tr><td colspan="3" class="ranking-empty">Noch keine Spieler im Raum</td></tr></tbody>
+              </table>
+            </div>
           </section>
         </div>
         <div class="lobby-footer">

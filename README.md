@@ -1,19 +1,17 @@
-# Nordic Quiz Arena V1.3 – Master-Dashboard
+# Nordic Quiz Arena V1.5 – Spieler-Rangliste
 
-V1.3 ergänzt das neue Master-Dashboard im abgestimmten schwarz-roten Premium-Gaming-Stil.
-Die Original-Logos wurden unverändert übernommen.
+Änderung gegenüber V1.4:
+- Der rechte Bereich der Spielerlobby zeigt jetzt eine Rangliste statt Raum-Info.
+- Tabelle: Platz, Spieler, Punkte.
+- Spielernamen werden aus der Live-Spielerliste des Raums übernommen.
+- Punkte starten aktuell bei 0; echte Punktevergabe und Sortierung nach Quiz-Ergebnissen
+  werden mit dem Quiz- und Wertungssystem implementiert.
 
-Enthalten:
-- Master-Anmeldung (unverändert)
-- Quizraum-Erstellung mit 1–20 Spielerplätzen
-- Automatischer Wechsel vom Erstellen zum Master-Dashboard
-- Live-Spielerliste mit Online-/Offline-Status und Entfernen-Funktion
-- Einstellungen für Spielerlimit, Master-Teilnahme, Antwortzeit (max. 20 Sekunden) und Punkte pro Frage
-- Raum zurücksetzen und Spieler entfernen
-- Bestehende Spielerlobby und Beitritt per Code/Einladungslink
-
-Noch nicht implementiert: Fragenverwaltung, Kategorien, Ereigniskarten und der eigentliche Quizablauf.
-Der Button „Quiz starten“ und die vier Verwaltungs-Kacheln sind deshalb sichtbar, aber noch deaktiviert.
+Unverändert:
+- Master-Dashboard und Master-Anmeldung
+- Lobby-Erstellung und Beitritt per Code/Einladungslink
+- Live-Verbindungsstatus
+- Original-Logos
 
 Render:
 - Build Command: `npm install`

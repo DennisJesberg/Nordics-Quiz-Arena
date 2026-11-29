@@ -46,6 +46,36 @@ function renderPlayers(players, list, isMaster = false) {
   });
 }
 
+
+function renderRanking(players) {
+  const body = $("rankingBody");
+  body.innerHTML = "";
+  if (!players.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 3;
+    cell.className = "ranking-empty";
+    cell.textContent = "Noch keine Spieler im Raum";
+    row.append(cell);
+    body.append(row);
+    return;
+  }
+  players.forEach((player, index) => {
+    const row = document.createElement("tr");
+    const place = document.createElement("td");
+    place.className = "ranking-place";
+    place.textContent = ["🥇", "🥈", "🥉"][index] || String(index + 1);
+    const name = document.createElement("td");
+    name.className = "ranking-name";
+    name.textContent = player.name;
+    const points = document.createElement("td");
+    points.className = "ranking-points";
+    points.textContent = String(player.points ?? 0);
+    row.append(place, name, points);
+    body.append(row);
+  });
+}
+
 function updatePlayerLobby(room) {
   latestRoom = room;
   const count = `${room.players.length} / ${room.maxPlayers}`;
@@ -55,6 +85,7 @@ function updatePlayerLobby(room) {
   $("infoCode").textContent = room.code;
   renderPlayers(room.players, $("playerList"));
   $("emptyPlayers").classList.toggle("hidden", room.players.length > 0);
+  renderRanking(room.players);
   $("connectionText").textContent = "Verbunden – Warte auf den Spielleiter";
 }
 
