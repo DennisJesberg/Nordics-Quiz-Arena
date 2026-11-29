@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 220" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#08090b"/><stop offset=".55" stop-color="#111114"/><stop offset="1" stop-color="#050506"/></linearGradient>
+  <linearGradient id="redRibbon" x2="0" y2="1"><stop stop-color="#ff7b82"/><stop offset=".18" stop-color="#ff182b"/><stop offset=".48" stop-color="#9e0012"/><stop offset=".72" stop-color="#f20b20"/><stop offset="1" stop-color="#350008"/></linearGradient>
+  <linearGradient id="silverRibbon" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".25" stop-color="#9ea0a5"/><stop offset=".52" stop-color="#282a30"/><stop offset=".78" stop-color="#e6e7ea"/><stop offset="1" stop-color="#565960"/></linearGradient>
+  <linearGradient id="thinRed" x2="0" y2="1"><stop stop-color="#ffb1b5"/><stop offset=".35" stop-color="#fa1428"/><stop offset="1" stop-color="#65000a"/></linearGradient>
+  <pattern id="hex" width="46" height="40" patternUnits="userSpaceOnUse">
+    <path d="M11 1 L23 1 L34 10 L34 23 L23 32 L11 32 L0 23 L0 10 Z" fill="none" stroke="#85858a" stroke-opacity=".12" stroke-width="1.4"/>
+  </pattern>
+  <filter id="glowRed" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="glowWhite" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1800" height="220" fill="url(#bg)"/>
+<rect width="1800" height="220" fill="url(#hex)" opacity=".9"/>
+<!-- left corner: layered metallic and red ribbons sweeping inward -->
+<g>
+  <path d="M-80 -45 C80 -5 155 55 280 112 C390 160 510 165 670 220 L520 220 C400 177 330 152 225 100 C115 45 30 6 -80 -5Z" fill="#000" opacity=".9"/>
+  <path d="M-80 -42 C75 2 154 55 275 110 C390 162 500 169 655 220 L575 220 C430 174 355 146 245 93 C130 38 35 -2 -80 -10Z" fill="url(#redRibbon)" filter="url(#glowRed)"/>
+  <path d="M-70 -22 C65 18 150 72 258 119 C360 164 450 180 545 220 L500 220 C385 174 333 151 235 109 C120 59 30 18 -70 -2Z" fill="url(#silverRibbon)" opacity=".95"/>
+  <path d="M-50 -10 C90 32 175 87 290 134 C380 171 475 188 575 220" fill="none" stroke="#fff" stroke-width="3" opacity=".9" filter="url(#glowWhite)"/>
+  <path d="M-20 -58 C95 -8 170 25 270 78 C380 138 470 168 585 220" fill="none" stroke="url(#thinRed)" stroke-width="13" filter="url(#glowRed)"/>
+  <path d="M-80 22 C75 70 150 119 260 162 C350 198 425 211 490 235" fill="none" stroke="#f20b20" stroke-width="5" filter="url(#glowRed)"/>
+  <path d="M-35 -80 C80 -22 155 18 255 68 C355 119 435 156 520 204" fill="none" stroke="#fff" stroke-width="2" opacity=".7" filter="url(#glowWhite)"/>
+</g>
+<!-- right corner mirrored -->
+<g transform="translate(1800 0) scale(-1 1)">
+  <path d="M-80 -45 C80 -5 155 55 280 112 C390 160 510 165 670 220 L520 220 C400 177 330 152 225 100 C115 45 30 6 -80 -5Z" fill="#000" opacity=".9"/>
+  <path d="M-80 -42 C75 2 154 55 275 110 C390 162 500 169 655 220 L575 220 C430 174 355 146 245 93 C130 38 35 -2 -80 -10Z" fill="url(#redRibbon)" filter="url(#glowRed)"/>
+  <path d="M-70 -22 C65 18 150 72 258 119 C360 164 450 180 545 220 L500 220 C385 174 333 151 235 109 C120 59 30 18 -70 -2Z" fill="url(#silverRibbon)" opacity=".95"/>
+  <path d="M-50 -10 C90 32 175 87 290 134 C380 171 475 188 575 220" fill="none" stroke="#fff" stroke-width="3" opacity=".9" filter="url(#glowWhite)"/>
+  <path d="M-20 -58 C95 -8 170 25 270 78 C380 138 470 168 585 220" fill="none" stroke="url(#thinRed)" stroke-width="13" filter="url(#glowRed)"/>
+  <path d="M-80 22 C75 70 150 119 260 162 C350 198 425 211 490 235" fill="none" stroke="#f20b20" stroke-width="5" filter="url(#glowRed)"/>
+  <path d="M-35 -80 C80 -22 155 18 255 68 C355 119 435 156 520 204" fill="none" stroke="#fff" stroke-width="2" opacity=".7" filter="url(#glowWhite)"/>
+</g>
+<!-- subtle inner edge light, leaving the center clean for the title -->
+<path d="M0 207 C260 202 420 211 600 208 S1200 208 1400 208 S1660 202 1800 207" fill="none" stroke="#f20b20" stroke-width="4" opacity=".8" filter="url(#glowRed)"/>
+<path d="M0 210 H1800" stroke="#f5f5f5" stroke-width="1.5" opacity=".8"/>
+</svg>

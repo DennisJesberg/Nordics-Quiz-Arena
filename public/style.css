@@ -137,33 +137,21 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 /* V1.7 – Gebogener Nordic-Quiz-Schriftzug; Original-Logos bleiben unverändert */
 @media(min-width:1101px){.brand-arc{max-height:124px}}
 @media(max-width:700px){.brand-center{padding:0 2px}.brand-center p{margin-top:5px}}
-/* V1.9 – mehrlagiger, dynamischer Lichtbanner nach Referenz */
+
+/* V2.0 – Banner mit geschwungenen, mehrlagigen Rot-/Silberbändern und Wabenstruktur */
 .site-header{
   isolation:isolate;
   overflow:hidden;
-  background:
-    radial-gradient(ellipse at 50% 5%,rgba(70,70,76,.23),transparent 54%),
-    linear-gradient(180deg,#09090b 0%,#111114 48%,#070708 100%);
+  background:#08090b url('/assets/header-ribbons.svg') center top / 100% 100% no-repeat;
 }
 .site-header:before{
   content:"";
   position:absolute;
   z-index:0;
   pointer-events:none;
-  inset:-18% -2% 0;
-  opacity:1;
+  inset:0;
   background:
-    /* obere rote Lichtbögen und breite, schräg laufende Lichtbahnen */
-    linear-gradient(137deg,transparent 0 5.5%,rgba(255,15,28,.10) 6%,#f10b20 6.35%,#ff5360 6.55%,rgba(255,0,24,.45) 6.85%,transparent 7.35% 100%),
-    linear-gradient(43deg,transparent 0 13%,rgba(255,255,255,.06) 13.35%,#f4f4f5 13.55%,rgba(255,255,255,.55) 13.8%,transparent 14.3% 100%),
-    linear-gradient(143deg,transparent 0 18%,rgba(255,0,25,.08) 18.35%,#c90018 18.75%,#ff2538 19%,rgba(255,0,24,.25) 19.35%,transparent 19.9% 100%),
-    linear-gradient(37deg,transparent 0 27%,rgba(255,255,255,.04) 27.35%,#e8e8ea 27.55%,rgba(255,255,255,.38) 27.8%,transparent 28.25% 100%),
-    linear-gradient(137deg,transparent 0 37%,rgba(255,0,25,.05) 37.3%,#d9001c 37.7%,#ff3344 37.9%,rgba(255,0,24,.25) 38.2%,transparent 38.8% 100%),
-    linear-gradient(42deg,transparent 0 62%,rgba(255,255,255,.04) 62.35%,#f1f1f2 62.55%,rgba(255,255,255,.35) 62.8%,transparent 63.3% 100%),
-    linear-gradient(137deg,transparent 0 73%,rgba(255,0,25,.05) 73.3%,#e0001c 73.7%,#ff3344 73.9%,rgba(255,0,24,.3) 74.25%,transparent 74.8% 100%),
-    linear-gradient(43deg,transparent 0 86%,rgba(255,255,255,.04) 86.3%,#f5f5f6 86.55%,rgba(255,255,255,.5) 86.8%,transparent 87.3% 100%),
-    linear-gradient(137deg,transparent 0 93%,rgba(255,0,25,.05) 93.3%,#e0001c 93.7%,#ff3344 93.9%,transparent 94.7% 100%);
-  filter:drop-shadow(0 0 7px rgba(255,0,30,.75));
+    radial-gradient(ellipse at 50% 52%,rgba(0,0,0,.10) 0%,rgba(0,0,0,.05) 45%,rgba(0,0,0,.18) 100%);
 }
 .site-header:after{
   z-index:2;
@@ -174,16 +162,9 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .site-header>*{position:relative;z-index:1}
 .site-header .brand-logo{filter:drop-shadow(0 0 12px rgba(255,0,28,.48))}
 @media(max-width:1100px){
-  .site-header:before{inset:-10% -8% 0;opacity:.78}
+  .site-header{background-size:auto 100%;background-position:center top}
 }
 @media(max-width:700px){
-  .site-header:before{
-    inset:-4% -12% 0;
-    opacity:.58;
-    background:
-      linear-gradient(137deg,transparent 0 8%,#f10b20 8.6%,#ff5360 8.8%,transparent 9.5% 100%),
-      linear-gradient(43deg,transparent 0 19%,#eee 19.6%,rgba(255,255,255,.35) 19.9%,transparent 20.6% 100%),
-      linear-gradient(137deg,transparent 0 80%,#e0001c 80.6%,#ff3344 80.9%,transparent 81.6% 100%),
-      linear-gradient(43deg,transparent 0 91%,#eee 91.6%,transparent 92.4% 100%);
-  }
+  .site-header{background-size:auto 100%;background-position:center top}
+  .site-header:before{background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.28))}
 }
