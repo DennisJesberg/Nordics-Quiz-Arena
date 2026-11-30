@@ -1,24 +1,18 @@
-# Nordic Quiz Arena V1.6.1 – Master-Dashboard-Test
+# Nordic Quiz Arena V1.6.7 – Fragenverwaltung
 
-Diese Testversion basiert auf der unveränderten Serverversion V1.6. Die Originaldateien von V1.6 wurden nicht überschrieben.
+Basiert auf V1.6.6 mit unverändertem, freigegebenem 325-px-Header und bestehender Lobby-/Master-Anmeldung.
 
-## Änderungen in V1.6.1
-- Nach erfolgreicher Master-Anmeldung wird das Master-Dashboard direkt angezeigt – auch ohne zuvor erstellten Quizraum.
-- Linke Master-Navigation mit den vereinbarten Bereichen ergänzt.
-- Nicht fertig entwickelte Menüpunkte zeigen einen klaren Hinweis, statt eine nicht vorhandene Funktion vorzutäuschen.
-- Die bestehende Lobby- und Einladungslogik bleibt erhalten.
-- Maximale Lobbygröße bleibt bei 20 Spielern.
+## Neu in V1.6.7
+- Fragenbibliothek im Masterbereich
+- Fragen erstellen, bearbeiten, löschen und suchen
+- Kategorien hinzufügen und Fragen zuordnen
+- Fragetypen: Multiple Choice, Bilderrätsel, Städte auf Karte markieren, Schätzfrage, Richtig oder falsch
+- Daten werden in `data/questions.json` gespeichert
 
-## Unverändert / noch nicht fertig
-- Quizstart und Spielsteuerung sind weiterhin noch nicht implementiert.
-- Fragenverwaltung, Kategorien, Teams und Statistiken sind noch nicht implementiert.
-- Die Navigationspunkte außer Dashboard sind zunächst Platzhalter für die nächsten Entwicklungsschritte.
+Hinweis: Bei Render muss `data/` auf einem persistenten Datenträger liegen, wenn Fragen Deployments überstehen sollen.
 
 ## Start
 1. ZIP entpacken.
-2. Im Projektordner `npm install` ausführen.
-3. `MASTER_PASSWORD` als Umgebungsvariable setzen.
-4. Optional `SESSION_SECRET` setzen.
-5. Mit `npm start` starten.
-
-Für Render müssen `MASTER_PASSWORD` und idealerweise `SESSION_SECRET` in den Environment-Variablen gesetzt sein.
+2. `npm install`
+3. `MASTER_PASSWORD` setzen.
+4. `npm start`

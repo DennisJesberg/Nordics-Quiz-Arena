@@ -2,6 +2,8 @@ const express = require("express");
 const http = require("http");
 const session = require("express-session");
 const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
 const { Server } = require("socket.io");
 
 const app = express();
@@ -63,6 +65,57 @@ function roomView(room) {
     }))
   };
 }
+
+const questionStorePath = path.join(__dirname, "data", "questions.json");
+function readQuestionStore() {
+  try { return JSON.parse(fs.readFileSync(questionStorePath, "utf8")); }
+  catch { return { categories: ["Allgemeinwissen", "Geografie", "Landwirtschaft", "Technik"], questions: [] }; }
+}
+function writeQuestionStore(store) {
+  fs.mkdirSync(path.dirname(questionStorePath), { recursive: true });
+  fs.writeFileSync(questionStorePath, JSON.stringify(store, null, 2), "utf8");
+}
+app.get("/api/master/questions", requireMaster, (req, res) => res.json(readQuestionStore()));
+app.post("/api/master/categories", requireMaster, (req, res) => {
+  const name = String(req.body?.name || "").trim().replace(/\s+/g, " ");
+  if (name.length < 2 || name.length > 40) return res.status(400).json({ error: "Kategorie muss 2 bis 40 Zeichen lang sein." });
+  const store = readQuestionStore();
+  if (store.categories.some(x => x.toLocaleLowerCase("de-DE") === name.toLocaleLowerCase("de-DE"))) return res.status(409).json({ error: "Diese Kategorie gibt es bereits." });
+  store.categories.push(name); writeQuestionStore(store); res.json(store);
+});
+app.post("/api/master/questions", requireMaster, (req, res) => {
+  const b = req.body || {};
+  const text = String(b.text || "").trim();
+  const type = String(b.type || "");
+  const allowed = ["multiple_choice", "picture", "map", "estimate", "true_false"];
+  if (text.length < 5 || text.length > 500) return res.status(400).json({ error: "Die Frage muss 5 bis 500 Zeichen lang sein." });
+  if (!allowed.includes(type)) return res.status(400).json({ error: "Ungültiger Fragetyp." });
+  const store = readQuestionStore();
+  const category = String(b.category || "Allgemeinwissen").trim();
+  if (!store.categories.includes(category)) return res.status(400).json({ error: "Bitte eine vorhandene Kategorie auswählen." });
+  const options = Array.isArray(b.options) ? b.options.map(x => String(x).trim()).filter(Boolean).slice(0,4) : [];
+  if (type === "multiple_choice" && options.length < 2) return res.status(400).json({ error: "Multiple Choice benötigt mindestens zwei Antwortmöglichkeiten." });
+  const answer = String(b.answer || "").trim();
+  if (!answer) return res.status(400).json({ error: "Bitte die richtige Antwort eintragen." });
+  const question = { id: crypto.randomUUID(), text, type, category, options, answer, createdAt: new Date().toISOString() };
+  store.questions.unshift(question); writeQuestionStore(store); res.status(201).json({ question, store });
+});
+app.put("/api/master/questions/:id", requireMaster, (req, res) => {
+  const store = readQuestionStore(); const q = store.questions.find(x => x.id === req.params.id);
+  if (!q) return res.status(404).json({ error: "Frage nicht gefunden." });
+  const b = req.body || {}; const text = String(b.text || "").trim(); const type = String(b.type || "");
+  if (text.length < 5 || text.length > 500 || !["multiple_choice","picture","map","estimate","true_false"].includes(type)) return res.status(400).json({ error: "Bitte Frage und Fragetyp prüfen." });
+  const category = String(b.category || "").trim(); if (!store.categories.includes(category)) return res.status(400).json({ error: "Kategorie nicht gefunden." });
+  const options = Array.isArray(b.options) ? b.options.map(x=>String(x).trim()).filter(Boolean).slice(0,4) : [];
+  const answer = String(b.answer || "").trim(); if (!answer || (type === "multiple_choice" && options.length < 2)) return res.status(400).json({ error: "Antwortangaben sind unvollständig." });
+  Object.assign(q,{text,type,category,options,answer,updatedAt:new Date().toISOString()}); writeQuestionStore(store); res.json({store});
+});
+app.delete("/api/master/questions/:id", requireMaster, (req, res) => {
+  const store = readQuestionStore(); const before = store.questions.length;
+  store.questions = store.questions.filter(x => x.id !== req.params.id);
+  if (store.questions.length === before) return res.status(404).json({ error: "Frage nicht gefunden." });
+  writeQuestionStore(store); res.json(store);
+});
 
 function requireMaster(req, res, next) {
   if (req.session && req.session.isMaster) return next();

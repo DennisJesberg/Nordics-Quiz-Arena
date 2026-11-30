@@ -271,9 +271,16 @@ document.querySelectorAll(".nav-item").forEach(button => {
   button.addEventListener("click", () => {
     document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item === button));
     const view = button.dataset.view;
+    $("questionsView").classList.toggle("hidden", view !== "questions");
     if (view === "dashboard") {
       $("masterDashboard").classList.remove("hidden");
       $("navNotice").classList.add("hidden");
+      return;
+    }
+    if (view === "questions") {
+      $("masterDashboard").classList.add("hidden");
+      $("navNotice").classList.add("hidden");
+      loadQuestionStore();
       return;
     }
     const labels = { control: "Spielsteuerung", questions: "Fragen & Kategorien", rounds: "Quizrunden", players: "Spieler & Teams", stats: "Statistiken", settings: "Einstellungen", design: "Design & Sounds", security: "Sicherheit & Zugriff", backup: "Datensicherung", export: "PDF & Export", system: "System & Wartung" };
@@ -282,6 +289,46 @@ document.querySelectorAll(".nav-item").forEach(button => {
     $("navNotice").classList.remove("hidden");
   });
 });
+
+
+
+// Fragenbibliothek – V1.6.7
+let questionStore = { categories: [], questions: [] };
+async function questionApi(url, options={}) {
+  const response = await fetch(url, { ...options, headers: { "Content-Type":"application/json", ...(options.headers||{}) } });
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(data.error || "Anfrage fehlgeschlagen.");
+  return data;
+}
+function setQuestionMessage(message, kind="") {
+  const el=$("questionMessage"); if (!el) return;
+  el.textContent=message; el.className="message"+(kind?` question-message-${kind}`:"");
+}
+function renderQuestionStore() {
+  const cat=$("questionCategory"), filter=$("questionCategoryFilter");
+  const selected=cat.value, filterSelected=filter.value;
+  cat.innerHTML=""; filter.innerHTML='<option value="">Alle Kategorien</option>';
+  questionStore.categories.forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;cat.append(o);const f=document.createElement("option");f.value=name;f.textContent=name;filter.append(f);});
+  if(questionStore.categories.includes(selected))cat.value=selected;
+  if(questionStore.categories.includes(filterSelected))filter.value=filterSelected;
+  $("categoryChips").innerHTML="";
+  questionStore.categories.forEach(name=>{const chip=document.createElement("span");chip.className="category-chip";chip.textContent=name;$("categoryChips").append(chip);});
+  const term=$("questionSearch").value.trim().toLocaleLowerCase("de-DE"), category=filter.value;
+  const list=$("questionList");list.innerHTML="";
+  const matches=questionStore.questions.filter(q=>(!category||q.category===category)&&(!term||(q.text+" "+q.category).toLocaleLowerCase("de-DE").includes(term)));
+  if(!matches.length){const p=document.createElement("p");p.className="empty-state";p.textContent="Noch keine passenden Fragen gespeichert.";list.append(p);return;}
+  const labels={multiple_choice:"Multiple Choice",picture:"Bilderrätsel",map:"Städte auf Karte",estimate:"Schätzfrage",true_false:"Richtig oder falsch"};
+  matches.forEach(q=>{const card=document.createElement("article");card.className="question-item";const title=document.createElement("strong");title.textContent=q.text;const meta=document.createElement("div");meta.className="question-meta";meta.textContent=`${q.category} · ${labels[q.type]||q.type}`;const actions=document.createElement("div");actions.className="question-item-actions";const edit=document.createElement("button");edit.textContent="Bearbeiten";edit.onclick=()=>editQuestion(q);const del=document.createElement("button");del.textContent="Löschen";del.className="delete-question";del.onclick=()=>deleteQuestion(q);actions.append(edit,del);card.append(title,meta,actions);list.append(card);});
+}
+async function loadQuestionStore(){try{questionStore=await questionApi("/api/master/questions");renderQuestionStore();}catch(e){setQuestionMessage(e.message,"error");}}
+function resetQuestionForm(){$("questionForm").reset();$("editingQuestionId").value="";$("questionFormTitle").textContent="Neue Frage anlegen";$("questionOptionsWrap").classList.remove("hidden");setQuestionMessage("");}
+function editQuestion(q){$("editingQuestionId").value=q.id;$("questionText").value=q.text;$("questionType").value=q.type;$("questionCategory").value=q.category;$("questionOptions").value=(q.options||[]).join("\n");$("questionAnswer").value=q.answer;$("questionFormTitle").textContent="Frage bearbeiten";$("questionForm").scrollIntoView({behavior:"smooth",block:"start"});}
+async function deleteQuestion(q){if(!confirm(`Frage wirklich löschen?\n\n${q.text}`))return;try{questionStore=await questionApi(`/api/master/questions/${encodeURIComponent(q.id)}`,{method:"DELETE"});renderQuestionStore();}catch(e){alert(e.message);}}
+$("newQuestion").onclick=resetQuestionForm;$("cancelQuestionEdit").onclick=resetQuestionForm;
+$("questionSearch").oninput=renderQuestionStore;$("questionCategoryFilter").onchange=renderQuestionStore;
+$("questionType").onchange=()=>{$("questionOptionsWrap").classList.toggle("hidden",$("questionType").value!=="multiple_choice");};
+$("questionForm").onsubmit=async event=>{event.preventDefault();const id=$("editingQuestionId").value;const payload={text:$("questionText").value,type:$("questionType").value,category:$("questionCategory").value,options:$("questionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),answer:$("questionAnswer").value};try{const result=await questionApi(id?`/api/master/questions/${encodeURIComponent(id)}`:"/api/master/questions",{method:id?"PUT":"POST",body:JSON.stringify(payload)});questionStore=result.store;renderQuestionStore();resetQuestionForm();setQuestionMessage("Frage wurde gespeichert.","success");}catch(e){setQuestionMessage(e.message,"error");}};
+$("categoryForm").onsubmit=async event=>{event.preventDefault();try{questionStore=await questionApi("/api/master/categories",{method:"POST",body:JSON.stringify({name:$("newCategoryName").value})});$("newCategoryName").value="";renderQuestionStore();}catch(e){alert(e.message);}};
 
 const inviteMatch = location.pathname.match(/^\/join\/([A-Z0-9]+)/i);
 if (inviteMatch) { show("join"); $("roomCode").value = inviteMatch[1].toUpperCase(); }

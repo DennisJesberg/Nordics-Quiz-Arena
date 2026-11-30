@@ -4,7 +4,7 @@
 html{min-height:100%;background:#050607}
 body{margin:0;min-height:100vh;color:#f7f7f8;font-family:Roboto,Arial,sans-serif;background:radial-gradient(ellipse at 50% 0,#262326 0,#0a0a0c 45%,#030304 100%);overflow-x:hidden}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(120deg,transparent 48%,#555 49%,transparent 50%);background-size:120px 120px}
-.site-header{position:relative;z-index:1;min-height:178px;padding:12px clamp(16px,5vw,82px);display:grid;grid-template-columns:170px 1fr 210px;align-items:center;gap:20px;border-bottom:3px solid #d9d9dc;box-shadow:0 4px 22px #f0001b55;background:linear-gradient(180deg,#171719,#080809 80%)}
+.site-header{position:relative;z-index:1;min-height:325px;padding:12px clamp(16px,5vw,82px);display:grid;grid-template-columns:170px 1fr 210px;align-items:center;gap:20px;border-bottom:3px solid #d9d9dc;box-shadow:0 4px 22px #f0001b55;background:linear-gradient(180deg,#171719,#080809 80%)}
 .site-header:after{content:"";position:absolute;left:15%;right:15%;bottom:-3px;height:4px;background:linear-gradient(90deg,transparent,var(--red),#fff,var(--red),transparent);box-shadow:0 0 16px var(--red)}
 .brand-logo{display:block;max-width:100%;max-height:145px;object-fit:contain;filter:drop-shadow(0 0 10px #f20d1d55)}
 .nordic-logo{width:140px;justify-self:start}.jesberg-logo{width:190px;justify-self:end}
@@ -143,3 +143,31 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .nav-notice{min-height:260px;padding:42px 28px;border:1px solid #777;border-radius:18px;background:linear-gradient(145deg,#171719,#070708);box-shadow:inset 0 0 0 1px #e91a2a33;text-align:center;color:#ddd;font-size:1.25rem;font-weight:700}
 @media(max-width:900px){.master-workspace{grid-template-columns:1fr}.master-sidebar{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar-brand{grid-column:1/-1}.nav-item{font-size:.9rem}}
 @media(max-width:520px){.master-sidebar{grid-template-columns:1fr}.master-workspace{gap:12px}}
+
+
+/* V1.6.6 test: approved 325 px full-width Nordic Quiz Arena header */
+.site-header.site-header-image{
+  display:block;
+  width:100%;
+  height:auto;
+  min-height:0;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  border:0;
+  background:#040406;
+  box-shadow:none;
+}
+.site-header.site-header-image::after{display:none;content:none}
+.site-header-art{
+  display:block;
+  width:100%;
+  height:auto;
+  max-width:none;
+  margin:0;
+  object-fit:contain;
+}
+
+
+/* V1.6.7 – Fragenverwaltung */
+.questions-view{padding:8px 0 24px;color:#f2f2f4}.questions-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:10px 0 20px}.questions-heading h2{margin:4px 0;font-size:26px}.questions-heading p{margin:0;color:#a8a8b0}.question-manager-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:18px;align-items:start}.question-panel{background:linear-gradient(145deg,#17171c,#0d0d11);border:1px solid #34343d;border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 8px 24px #0004}.question-panel h3{margin:0 0 14px;font-size:18px}.question-filters{display:flex;gap:8px;margin-bottom:12px}.question-filters input,.question-filters select,.question-panel input,.question-panel select,.question-panel textarea{width:100%;background:#09090c;color:#f4f4f5;border:1px solid #44444e;border-radius:8px;padding:10px;font:inherit}.question-panel label{display:block;font-size:13px;color:#c9c9cf;margin:12px 0}.question-panel label input,.question-panel label select,.question-panel label textarea{display:block;margin-top:6px}.question-panel textarea{resize:vertical}.question-list{display:grid;gap:9px;max-height:560px;overflow:auto}.question-item{background:#101015;border:1px solid #34343d;border-radius:10px;padding:12px}.question-item strong{display:block;margin-bottom:6px}.question-meta{font-size:12px;color:#aaa;margin-bottom:8px}.question-item-actions{display:flex;gap:7px}.question-item-actions button,.category-chip{border:1px solid #494952;border-radius:7px;background:#222229;color:#eee;padding:6px 10px;cursor:pointer}.question-item-actions .delete-question{border-color:#87313b;color:#ffb5bd}.question-form-actions{display:flex;gap:8px;flex-wrap:wrap}.category-form{display:flex;gap:8px}.category-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.category-chip{cursor:default}.question-message-error{color:#ff9da8}.question-message-success{color:#9fe0b0}@media(max-width:850px){.question-manager-grid{grid-template-columns:1fr}.questions-heading{align-items:flex-start;flex-direction:column}.question-filters,.category-form{flex-direction:column}}

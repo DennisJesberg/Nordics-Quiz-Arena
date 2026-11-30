@@ -8,13 +8,8 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="site-header">
-    <img class="brand-logo nordic-logo" src="/assets/nordic-heero.png" alt="Nordic Heero">
-    <div class="brand-center">
-      <div class="brand-title"><span>Nordic Quiz</span> <em>Arena</em></div>
-      <p>Gemeinsam spielen. Wissen zeigen. Punkte sammeln.</p>
-    </div>
-    <img class="brand-logo jesberg-logo" src="/assets/jesberg-gaming.png" alt="Jesberg Gaming">
+  <header class="site-header site-header-image" aria-label="Nordic Quiz Arena">
+    <img class="site-header-art" src="/assets/nordic-quiz-arena-header-325.png" alt="Nordic Quiz Arena – Nordic Heero und Jesberg Gaming">
   </header>
 
   <main class="app-shell">
@@ -114,6 +109,22 @@
           </div>
           <div class="master-links"><span>Einladungslink:</span> <a id="dashInvite" target="_blank" rel="noopener"></a><button id="logout" class="secondary">Abmelden</button></div>
         </section>
+        <section id="questionsView" class="questions-view hidden">
+          <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Fragen &amp; Kategorien</h2><p>Fragen erstellen, speichern und später wiederverwenden.</p></div><button id="newQuestion" class="primary">＋ Neue Frage</button></div>
+          <div class="question-manager-grid">
+            <section class="question-panel"><h3>Fragenbibliothek</h3><div class="question-filters"><input id="questionSearch" type="search" placeholder="Fragen durchsuchen …"><select id="questionCategoryFilter"><option value="">Alle Kategorien</option></select></div><div id="questionList" class="question-list"><p class="empty-state">Fragen werden geladen …</p></div></section>
+            <section class="question-panel"><h3 id="questionFormTitle">Neue Frage anlegen</h3><form id="questionForm">
+              <input id="editingQuestionId" type="hidden"><label>Fragetext<textarea id="questionText" rows="3" maxlength="500" required placeholder="Deine Frage …"></textarea></label>
+              <label>Fragetyp<select id="questionType"><option value="multiple_choice">Multiple Choice</option><option value="picture">Bilderrätsel</option><option value="map">Städte auf Karte markieren</option><option value="estimate">Schätzfrage</option><option value="true_false">Richtig oder falsch</option></select></label>
+              <label>Kategorie<select id="questionCategory"></select></label>
+              <div id="questionOptionsWrap"><label>Antwortmöglichkeiten (eine pro Zeile)<textarea id="questionOptions" rows="4" placeholder="Antwort 1&#10;Antwort 2&#10;Antwort 3&#10;Antwort 4"></textarea></label></div>
+              <label>Richtige Antwort<input id="questionAnswer" required placeholder="Richtige Antwort"></label>
+              <div class="question-form-actions"><button class="primary" type="submit">Frage speichern</button><button id="cancelQuestionEdit" class="secondary" type="button">Zurücksetzen</button></div><p id="questionMessage" class="message" aria-live="polite"></p>
+            </form></section>
+          </div>
+          <section class="question-panel category-panel"><h3>Kategorien verwalten</h3><form id="categoryForm" class="category-form"><input id="newCategoryName" maxlength="40" placeholder="Neue Kategorie …" required><button class="secondary" type="submit">＋ Kategorie hinzufügen</button></form><div id="categoryChips" class="category-chips"></div></section>
+        </section>
+        
         <div id="navNotice" class="nav-notice hidden" aria-live="polite"></div>
         <button id="logoutBeforeRoom" class="secondary">Abmelden</button>
           </div>
