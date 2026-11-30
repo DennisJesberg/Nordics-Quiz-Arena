@@ -4,18 +4,13 @@
 html{min-height:100%;background:#050607}
 body{margin:0;min-height:100vh;color:#f7f7f8;font-family:Roboto,Arial,sans-serif;background:radial-gradient(ellipse at 50% 0,#262326 0,#0a0a0c 45%,#030304 100%);overflow-x:hidden}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(120deg,transparent 48%,#555 49%,transparent 50%);background-size:120px 120px}
-.site-header{position:relative;z-index:1;min-height:210px;padding:12px clamp(16px,5vw,82px);display:grid;grid-template-columns:170px 1fr 210px;align-items:center;gap:20px;border-bottom:3px solid #d9d9dc;box-shadow:0 4px 22px #f0001b55;background:linear-gradient(180deg,#171719,#080809 80%)}
+.site-header{position:relative;z-index:1;min-height:178px;padding:12px clamp(16px,5vw,82px);display:grid;grid-template-columns:170px 1fr 210px;align-items:center;gap:20px;border-bottom:3px solid #d9d9dc;box-shadow:0 4px 22px #f0001b55;background:linear-gradient(180deg,#171719,#080809 80%)}
 .site-header:after{content:"";position:absolute;left:15%;right:15%;bottom:-3px;height:4px;background:linear-gradient(90deg,transparent,var(--red),#fff,var(--red),transparent);box-shadow:0 0 16px var(--red)}
 .brand-logo{display:block;max-width:100%;max-height:145px;object-fit:contain;filter:drop-shadow(0 0 10px #f20d1d55)}
 .nordic-logo{width:140px;justify-self:start}.jesberg-logo{width:190px;justify-self:end}
 .brand-center{text-align:center;min-width:0}
-.brand-title{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;filter:drop-shadow(0 3px 5px #000)}
-.brand-arc{display:block;width:min(100%,620px);height:auto;max-height:112px;overflow:visible}
-.brand-arc text{fill:#f1f2f4;font-family:Roboto,Arial,sans-serif;font-size:76px;font-weight:900;letter-spacing:3px;paint-order:stroke;stroke:#777b83;stroke-width:1.5px}
-.arena-title{position:relative;min-width:clamp(170px,32%,290px);margin-top:-2px;padding:1px 30px 4px;color:#ff2638;font-size:clamp(1.55rem,3.1vw,2.7rem);font-weight:900;font-style:italic;letter-spacing:clamp(5px,1vw,12px);line-height:1.05;text-align:center;text-shadow:0 0 5px #fff8,0 0 12px #f20d1d,0 0 28px #f20d1d}
-.arena-title:before,.arena-title:after{content:"";position:absolute;top:50%;width:22%;height:2px;background:linear-gradient(90deg,transparent,#f20d1d);box-shadow:0 0 9px #f20d1d}
-.arena-title:before{left:0}
-.arena-title:after{right:0;transform:scaleX(-1)}
+.brand-title{font-size:clamp(2.1rem,5vw,4.8rem);font-weight:900;font-style:italic;letter-spacing:-2px;line-height:1.05;text-shadow:0 3px 3px #000,0 0 12px #aaa8}
+.brand-title span{color:#f4f4f4}.brand-title em{color:#f20d1d;font-style:italic}
 .brand-center p{margin:8px 0 0;font-size:clamp(.9rem,2vw,1.45rem);font-weight:700;font-style:italic;text-shadow:0 2px 4px #000}
 .app-shell{position:relative;z-index:1;width:min(1600px,100%);margin:0 auto;padding:26px 22px 42px}
 .hidden{display:none!important}
@@ -67,7 +62,7 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .lobby-footer{margin-top:18px;min-height:92px;padding:12px 24px;border:2px solid #777;border-radius:22px;background:linear-gradient(90deg,#111,#050506,#111);box-shadow:0 0 16px #000,inset 0 0 15px #fff1;display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;gap:12px}
 .danger-button{justify-self:start;min-width:220px}.connection-status{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:700;text-align:center}.connection-status i{width:18px;height:18px;border-radius:50%;background:var(--green);box-shadow:0 0 14px var(--green)}
 @media(max-width:1100px){.site-header{grid-template-columns:110px 1fr 140px;min-height:145px}.nordic-logo{width:100px}.jesberg-logo{width:130px}.lobby-grid{grid-template-columns:1fr 1.2fr}.info-card{grid-column:1/-1;min-height:auto}.info-card .info-row{display:inline-flex;width:calc(50% - 40px)}}
-@media(max-width:700px){.site-header{grid-template-columns:65px 1fr 75px;gap:8px;padding:10px}.nordic-logo{width:62px}.jesberg-logo{width:72px}.brand-arc{max-height:66px}.brand-arc text{font-size:82px;letter-spacing:1px}.arena-title{font-size:clamp(1.05rem,4vw,1.55rem);letter-spacing:5px;padding-bottom:2px}.brand-center p{font-size:.72rem}.app-shell{padding:14px 10px}.panel{padding:18px}.home-actions{grid-template-columns:1fr}.lobby-topline{flex-wrap:wrap}.top-chip{flex:1;justify-content:center;font-size:.95rem;padding:8px}.lobby-grid{grid-template-columns:1fr}.lobby-card{min-height:auto}.players-card{min-height:300px}.waiting-card{min-height:420px}.info-card{grid-column:auto}.info-card .info-row{width:auto;display:flex}.lobby-footer{grid-template-columns:1fr;justify-items:center;padding:16px}.danger-button{justify-self:center;width:100%}.connection-status{padding:8px}.footer-placeholder{display:none}.arena-emblem{width:150px;height:170px;font-size:6rem}.controller-left{left:12%}.controller-right{right:12%}}
+@media(max-width:700px){.site-header{grid-template-columns:65px 1fr 75px;gap:8px;padding:10px}.nordic-logo{width:62px}.jesberg-logo{width:72px}.brand-title{font-size:clamp(1.45rem,6vw,2.4rem);letter-spacing:-1px}.brand-center p{font-size:.72rem}.app-shell{padding:14px 10px}.panel{padding:18px}.home-actions{grid-template-columns:1fr}.lobby-topline{flex-wrap:wrap}.top-chip{flex:1;justify-content:center;font-size:.95rem;padding:8px}.lobby-grid{grid-template-columns:1fr}.lobby-card{min-height:auto}.players-card{min-height:300px}.waiting-card{min-height:420px}.info-card{grid-column:auto}.info-card .info-row{width:auto;display:flex}.lobby-footer{grid-template-columns:1fr;justify-items:center;padding:16px}.danger-button{justify-self:center;width:100%}.connection-status{padding:8px}.footer-placeholder{display:none}.arena-emblem{width:150px;height:170px;font-size:6rem}.controller-left{left:12%}.controller-right{right:12%}}
 
 
 /* V1.3 – Master dashboard in the approved red/black/silver arena style */
@@ -134,95 +129,17 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 @media(max-width:1100px){.lobby-grid{grid-template-columns:1fr 1.2fr}.ranking-card{grid-column:1/-1;min-height:250px}}
 @media(max-width:700px){.lobby-grid{grid-template-columns:1fr}.ranking-card{grid-column:auto;min-height:260px}}
 
-/* V1.7 – Gebogener Nordic-Quiz-Schriftzug; Original-Logos bleiben unverändert */
-@media(min-width:1101px){.brand-arc{max-height:124px}}
-@media(max-width:700px){.brand-center{padding:0 2px}.brand-center p{margin-top:5px}}
-
-
-
-
-
-
-/* V2.6 – NORDIC QUIZ leicht gebogen, ARENA darunter */
-.site-header{
-  isolation:isolate;
-  position:relative;
-  overflow:hidden;
-  min-height:245px;
-  padding:8px 8px;
-  display:grid;
-  grid-template-columns:112px 1fr 145px;
-  align-items:center;
-  gap:0;
-  background:#07080a url('/assets/header-reference.png') center center / 100% 100% no-repeat;
-  border-bottom:3px solid #d9d9dc;
-  box-shadow:0 4px 22px #f0001b55;
-}
-.site-header:before,.site-header:after{content:none}
-.site-header .brand-center{display:none}
-.site-header .brand-logo{
-  position:relative;
-  z-index:2;
-  display:block;
-  max-width:100%;
-  max-height:150px;
-  object-fit:contain;
-  filter:drop-shadow(0 0 5px rgba(255,255,255,.75)) drop-shadow(0 0 15px rgba(255,0,28,.65));
-}
-.site-header .nordic-logo{width:132px;justify-self:start;transform:translateX(-4px)}
-.site-header .jesberg-logo{width:168px;justify-self:end;transform:translateX(4px);filter:drop-shadow(0 0 5px rgba(255,255,255,.55)) drop-shadow(0 0 17px rgba(80,255,0,.7))}
-@media(max-width:700px){
-  .site-header{
-    min-height:155px;
-    padding:5px 4px;
-    grid-template-columns:72px 1fr 88px;
-    gap:0;
-    background-size:auto 100%;
-    background-position:center center;
-  }
-  .site-header .nordic-logo{width:68px;max-height:105px;transform:translateX(-2px)}
-  .site-header .jesberg-logo{width:84px;max-height:105px;transform:translateX(2px)}
-}
-
-/* V3.0 – finaler Bannerlook nach bestätigter Referenz */
-.site-header{
-  isolation:isolate;
-  position:relative;
-  overflow:hidden;
-  min-height:300px;
-  padding:8px 12px;
-  display:grid;
-  grid-template-columns:150px 1fr 170px;
-  align-items:center;
-  gap:0;
-  background:#07080a url('/assets/header-reference.png') center center / 100% 100% no-repeat;
-  border-bottom:3px solid #e7e7e9;
-  box-shadow:0 4px 22px #f0001b66;
-}
-.site-header:before,.site-header:after{content:none}
-.site-header .brand-center{display:none}
-.site-header .brand-logo{
-  position:relative;
-  z-index:2;
-  display:block;
-  max-width:100%;
-  max-height:230px;
-  object-fit:contain;
-}
-.site-header .nordic-logo{
-  width:132px;justify-self:start;transform:translateX(-2px);
-  filter:drop-shadow(0 0 8px rgba(255,0,28,.55));
-}
-.site-header .jesberg-logo{
-  width:155px;justify-self:end;transform:translateX(2px);
-  filter:drop-shadow(0 0 9px rgba(90,255,0,.65));
-}
-@media(max-width:700px){
- .site-header{
-   min-height:150px;padding:4px 5px;
-   grid-template-columns:75px 1fr 85px;
-   background-size:auto 100%;background-position:center center;
- }
- .site-header .nordic-logo{width:68px;max-height:120px}
- .site-header .jesberg-logo{width:78px;max-height:120px}
-}
+/* V1.6.1 TEST – dauerhaftes Master-Dashboard mit linker Navigation */
+.master-workspace{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
+.master-sidebar{position:sticky;top:14px;display:flex;flex-direction:column;gap:7px;padding:16px 12px;border:1px solid #666;border-radius:18px;background:linear-gradient(180deg,#18181b,#070708);box-shadow:0 0 18px #000,inset 0 0 12px #fff1}
+.sidebar-brand{padding:10px 12px 18px;margin-bottom:8px;border-bottom:1px solid #555;color:#fff;font-size:1.15rem;font-weight:900;letter-spacing:2px;text-align:center}
+.sidebar-brand span{color:#ff3948;font-size:.82rem;letter-spacing:4px}
+.nav-item{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:9px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#ddd;text-align:left;font-weight:700}
+.nav-item:hover,.nav-item.active{border-color:#a92733;background:linear-gradient(100deg,#69000b,#1a090c);color:#fff;box-shadow:inset 3px 0 #f20d1d,0 0 10px #f20d1d22}
+.nav-item:first-letter{font-size:1.2rem}
+.master-main{min-width:0}
+.master-main .settings-card{margin:0 0 16px}
+.master-main .master-dashboard{margin:0}
+.nav-notice{min-height:260px;padding:42px 28px;border:1px solid #777;border-radius:18px;background:linear-gradient(145deg,#171719,#070708);box-shadow:inset 0 0 0 1px #e91a2a33;text-align:center;color:#ddd;font-size:1.25rem;font-weight:700}
+@media(max-width:900px){.master-workspace{grid-template-columns:1fr}.master-sidebar{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar-brand{grid-column:1/-1}.nav-item{font-size:.9rem}}
+@media(max-width:520px){.master-sidebar{grid-template-columns:1fr}.master-workspace{gap:12px}}

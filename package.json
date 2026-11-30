@@ -1,8 +1,8 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.2.0",
+  "version": "1.6.1",
   "private": true,
-  "description": "Nordic Quiz Arena Multiplayer-Prototyp mit neuem Lobby-Design",
+  "description": "Nordic Quiz Arena – Testversion auf Basis V1.6 mit Master-Dashboard und Navigation",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

@@ -11,13 +11,7 @@
   <header class="site-header">
     <img class="brand-logo nordic-logo" src="/assets/nordic-heero.png" alt="Nordic Heero">
     <div class="brand-center">
-      <div class="brand-title" aria-label="Nordic Quiz Arena">
-      <svg class="brand-arc" viewBox="0 0 620 150" role="img" aria-label="Nordic Quiz">
-        <defs><path id="nordicTitleArc" d="M 38,126 Q 310,-20 582,126"/></defs>
-        <text><textPath href="#nordicTitleArc" startOffset="50%" text-anchor="middle">NORDIC QUIZ</textPath></text>
-      </svg>
-      <div class="arena-title">ARENA</div>
-    </div>
+      <div class="brand-title"><span>Nordic Quiz</span> <em>Arena</em></div>
       <p>Gemeinsam spielen. Wissen zeigen. Punkte sammeln.</p>
     </div>
     <img class="brand-logo jesberg-logo" src="/assets/jesberg-gaming.png" alt="Jesberg Gaming">
@@ -47,7 +41,24 @@
         <p id="loginMsg" class="message" aria-live="polite"></p>
       </div>
       <div id="masterBox" class="hidden">
-        <div class="settings-card">
+        <div class="master-workspace">
+          <aside class="master-sidebar" aria-label="Master-Navigation">
+            <div class="sidebar-brand">MASTER<br><span>BEREICH</span></div>
+            <button class="nav-item active" data-view="dashboard">⌂ <span>Dashboard</span></button>
+            <button class="nav-item" data-view="control">▶ <span>Spielsteuerung</span></button>
+            <button class="nav-item" data-view="questions">✎ <span>Fragen & Kategorien</span></button>
+            <button class="nav-item" data-view="rounds">▤ <span>Quizrunden</span></button>
+            <button class="nav-item" data-view="players">♟ <span>Spieler & Teams</span></button>
+            <button class="nav-item" data-view="stats">▥ <span>Statistiken</span></button>
+            <button class="nav-item" data-view="settings">⚙ <span>Einstellungen</span></button>
+            <button class="nav-item" data-view="design">◈ <span>Design & Sounds</span></button>
+            <button class="nav-item" data-view="security">♜ <span>Sicherheit & Zugriff</span></button>
+            <button class="nav-item" data-view="backup">▣ <span>Datensicherung</span></button>
+            <button class="nav-item" data-view="export">⇩ <span>PDF & Export</span></button>
+            <button class="nav-item" data-view="system">⌘ <span>System & Wartung</span></button>
+          </aside>
+          <div class="master-main">
+        <div class="settings-card room-setup-card">
           <label class="range-label">Maximale Spielerzahl <strong><span id="maxVal">20</span> / 20</strong>
             <input id="max" type="range" min="1" max="20" value="20">
           </label>
@@ -60,7 +71,7 @@
           <p id="count" class="count-line"></p>
           <ul id="hostPlayers" class="player-list"></ul>
         </div>
-        <section id="masterDashboard" class="master-dashboard hidden">
+        <section id="masterDashboard" class="master-dashboard">
           <div class="master-topline">
             <div class="master-chip">Quizraum: <strong id="dashCode">------</strong><button id="dashCopy" class="copy-button" title="Code kopieren">▢</button></div>
             <div class="master-chip master-role">♛ <strong>Spielleiter (Master)</strong></div>
@@ -103,7 +114,10 @@
           </div>
           <div class="master-links"><span>Einladungslink:</span> <a id="dashInvite" target="_blank" rel="noopener"></a><button id="logout" class="secondary">Abmelden</button></div>
         </section>
+        <div id="navNotice" class="nav-notice hidden" aria-live="polite"></div>
         <button id="logoutBeforeRoom" class="secondary">Abmelden</button>
+          </div>
+        </div>
       </div>
     </section>
 

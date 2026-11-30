@@ -128,6 +128,7 @@ $("create").onclick = async () => {
   $("lobby").classList.remove("hidden");
   $("masterDashboard").classList.remove("hidden");
   $("logoutBeforeRoom").classList.add("hidden");
+  $("navNotice").classList.add("hidden");
   $("dashCode").textContent = code;
   $("dashInvite").href = data.inviteUrl;
   $("dashInvite").textContent = data.inviteUrl;
@@ -264,6 +265,24 @@ socket.on("player:removed", data => {
   role = ""; code = ""; currentPlayerName = "";
 });
 
+
+// Master-Navigation: Dashboard ist direkt nach dem Login erreichbar.
+document.querySelectorAll(".nav-item").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item === button));
+    const view = button.dataset.view;
+    if (view === "dashboard") {
+      $("masterDashboard").classList.remove("hidden");
+      $("navNotice").classList.add("hidden");
+      return;
+    }
+    const labels = { control: "Spielsteuerung", questions: "Fragen & Kategorien", rounds: "Quizrunden", players: "Spieler & Teams", stats: "Statistiken", settings: "Einstellungen", design: "Design & Sounds", security: "Sicherheit & Zugriff", backup: "Datensicherung", export: "PDF & Export", system: "System & Wartung" };
+    $("masterDashboard").classList.add("hidden");
+    $("navNotice").textContent = `${labels[view]} – dieser Bereich wird in den nächsten Entwicklungsschritten eingerichtet.`;
+    $("navNotice").classList.remove("hidden");
+  });
+});
+
 const inviteMatch = location.pathname.match(/^\/join\/([A-Z0-9]+)/i);
 if (inviteMatch) { show("join"); $("roomCode").value = inviteMatch[1].toUpperCase(); }
 
@@ -271,5 +290,11 @@ fetch("/api/master/status").then(response => response.json()).then(data => {
   if (data.loggedIn) {
     $("loginBox").classList.add("hidden");
     $("masterBox").classList.remove("hidden");
+    $("masterDashboard").classList.remove("hidden");
+    $("logoutBeforeRoom").classList.remove("hidden");
+    $("dashCode").textContent = "Noch kein Raum";
+    $("dashCount").textContent = "0 / 20";
+    $("dashInvite").textContent = "Noch kein Einladungslink vorhanden";
+    $("dashInvite").removeAttribute("href");
   }
 }).catch(() => {});
