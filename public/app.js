@@ -272,19 +272,24 @@ document.querySelectorAll(".nav-item").forEach(button => {
     document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item === button));
     const view = button.dataset.view;
     $("questionsView").classList.toggle("hidden", view !== "questions");
+    $("backupView").classList.toggle("hidden", view !== "backup");
     if (view === "dashboard") {
       $("masterDashboard").classList.remove("hidden");
       $("navNotice").classList.add("hidden");
       return;
     }
+    $("masterDashboard").classList.add("hidden");
     if (view === "questions") {
-      $("masterDashboard").classList.add("hidden");
       $("navNotice").classList.add("hidden");
       loadQuestionStore();
       return;
     }
-    const labels = { control: "Spielsteuerung", questions: "Fragen & Kategorien", rounds: "Quizrunden", players: "Spieler & Teams", stats: "Statistiken", settings: "Einstellungen", design: "Design & Sounds", security: "Sicherheit & Zugriff", backup: "Datensicherung", export: "PDF & Export", system: "System & Wartung" };
-    $("masterDashboard").classList.add("hidden");
+    if (view === "backup") {
+      $("navNotice").classList.add("hidden");
+      refreshDriveStatus();
+      return;
+    }
+    const labels = { control: "Spielsteuerung", rounds: "Quizrunden", players: "Spieler & Teams", stats: "Statistiken", settings: "Einstellungen", design: "Design & Sounds", security: "Sicherheit & Zugriff", export: "PDF & Export", system: "System & Wartung" };
     $("navNotice").textContent = `${labels[view]} – dieser Bereich wird in den nächsten Entwicklungsschritten eingerichtet.`;
     $("navNotice").classList.remove("hidden");
   });
@@ -345,3 +350,44 @@ fetch("/api/master/status").then(response => response.json()).then(data => {
     $("dashInvite").removeAttribute("href");
   }
 }).catch(() => {});
+
+
+// V1.6.9 – Google-Drive-Datensicherung
+async function refreshDriveStatus(){
+  const statusEl=$("driveStatus"); if(!statusEl) return;
+  try{
+    const data=await questionApi("/api/master/drive/status");
+    statusEl.textContent=data.status + (data.lastSync ? " · " + new Date(data.lastSync).toLocaleString("de-DE") : "");
+    statusEl.classList.toggle("is-connected",!!data.reachable);
+    if(data.error) { setDriveMessage(data.error,"error"); }
+    else if(data.reachable) { setDriveMessage(data.libraryExists ? "Google Drive ist erreichbar. Eine Fragenbibliothek ist bereits vorhanden." : "Google Drive ist erreichbar. Es ist noch keine Fragenbibliothek gespeichert.","success"); }
+  }catch(e){
+    statusEl.textContent="Verbindungsprüfung fehlgeschlagen";
+    statusEl.classList.remove("is-connected");
+    setDriveMessage(e.message,"error");
+  }
+}
+function setDriveMessage(message,kind="success"){
+  const el=$("driveMessage"); if(!el)return;
+  el.textContent=message; el.className=`message question-message-${kind}`;
+}
+const driveRefreshButton=$("driveRefresh");
+if(driveRefreshButton) driveRefreshButton.onclick=refreshDriveStatus;
+const driveBackupButton=$("driveBackupNow");
+if(driveBackupButton) driveBackupButton.onclick=async()=>{
+  if(!confirm("Die aktuelle lokale Fragenbibliothek wird in Google Drive gespeichert. Ein vorhandener Cloud-Bestand wird dabei ersetzt. Fortfahren?")) return;
+  driveBackupButton.disabled=true; driveBackupButton.textContent="Sicherung läuft …";
+  try{const data=await questionApi("/api/master/drive/backup",{method:"POST",body:"{}"});setDriveMessage(`Sicherung erfolgreich: ${data.questionCount} Fragen und ${data.categoryCount} Kategorien wurden in Google Drive gespeichert.`);}
+  catch(e){setDriveMessage(e.message,"error");}
+  finally{driveBackupButton.disabled=false;driveBackupButton.textContent="↑ Jetzt zu Google Drive sichern";await refreshDriveStatus();}
+};
+const driveRestoreButton=$("driveRestoreNow");
+if(driveRestoreButton) driveRestoreButton.onclick=async()=>{
+  if(!confirm("Achtung: Der lokale Fragenbestand wird durch den Stand aus Google Drive ersetzt. Vorherige lokale Änderungen können dadurch verloren gehen. Hast du eine aktuelle Sicherung? Fortfahren?")) return;
+  driveRestoreButton.disabled=true; driveRestoreButton.textContent="Lade …";
+  try{const data=await questionApi("/api/master/drive/restore",{method:"POST",body:"{}"});questionStore=data.store;renderQuestionStore();setDriveMessage(`Wiederherstellung erfolgreich: ${data.questionCount} Fragen wurden aus Google Drive geladen.`);}
+  catch(e){setDriveMessage(e.message,"error");}
+  finally{driveRestoreButton.disabled=false;driveRestoreButton.textContent="↓ Aus Google Drive laden";await refreshDriveStatus();}
+};
+const originalLoadQuestionStore=loadQuestionStore;
+loadQuestionStore=async function(){await originalLoadQuestionStore();await refreshDriveStatus();};

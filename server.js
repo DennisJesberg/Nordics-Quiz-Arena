@@ -13,6 +13,9 @@ const io = new Server(server);
 app.set("trust proxy", 1);
 
 const PORT = process.env.PORT || 3000;
+const DRIVE_SYNC_URL = process.env.GOOGLE_DRIVE_SCRIPT_URL || "";
+const DRIVE_SYNC_TOKEN = process.env.GOOGLE_DRIVE_SYNC_TOKEN || "";
+let driveSyncState = { configured: !!(DRIVE_SYNC_URL && DRIVE_SYNC_TOKEN), status: "Nicht verbunden", lastSync: null, error: null };
 const PASSWORD = process.env.MASTER_PASSWORD;
 
 if (!PASSWORD) {
@@ -74,7 +77,100 @@ function readQuestionStore() {
 function writeQuestionStore(store) {
   fs.mkdirSync(path.dirname(questionStorePath), { recursive: true });
   fs.writeFileSync(questionStorePath, JSON.stringify(store, null, 2), "utf8");
+  // Drive-Synchronisierung läuft im Hintergrund; lokale Speicherung bleibt die sofortige Rückfallebene.
+  if (DRIVE_SYNC_URL && DRIVE_SYNC_TOKEN) syncStoreToDrive(store).catch(() => {});
 }
+async function driveRequest(payload) {
+  if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) throw new Error("Google Drive ist noch nicht eingerichtet.");
+  const response = await fetch(DRIVE_SYNC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ ...payload, token: DRIVE_SYNC_TOKEN }),
+    redirect: "follow"
+  });
+  if (!response.ok) throw new Error(`Google Drive antwortet mit HTTP ${response.status}.`);
+  const result = await response.json();
+  // Apps Script liefert success:true; ältere Bridge-Versionen nutzten ok:true.
+  if (result.success === false || result.ok === false) {
+    throw new Error(result.error || "Google Drive-Synchronisierung fehlgeschlagen.");
+  }
+  if (result.success !== true && result.ok !== true) {
+    throw new Error("Google Drive hat keine gültige Erfolgsantwort zurückgegeben.");
+  }
+  return result;
+}
+async function syncStoreToDrive(store) {
+  try {
+    await driveRequest({ action: "save", data: store });
+    driveSyncState = { configured: true, status: "Synchronisiert", lastSync: new Date().toISOString(), error: null };
+  } catch (error) {
+    driveSyncState = { ...driveSyncState, status: "Synchronisierung fehlgeschlagen", error: error.message };
+    console.error("Google-Drive-Sync:", error.message);
+  }
+}
+app.get("/api/master/drive/status", requireMaster, async (req, res) => {
+  const configured = !!(DRIVE_SYNC_URL && DRIVE_SYNC_TOKEN);
+  if (!configured) {
+    return res.json({ ...driveSyncState, configured: false, status: "Nicht eingerichtet", setupNeeded: true, reachable: false, libraryExists: false });
+  }
+
+  // Echter, nicht verändernder Verbindungstest: Die Bridge wird nur zum Laden
+  // abgefragt. Es werden dabei keine Daten in Google Drive geschrieben.
+  try {
+    const result = await driveRequest({ action: "load" });
+    const libraryExists = result.data !== null && result.data !== undefined;
+    if (libraryExists && (!Array.isArray(result.data.categories) || !Array.isArray(result.data.questions))) {
+      throw new Error("Google Drive ist erreichbar, aber die gespeicherte Fragenbibliothek hat ein ungültiges Format.");
+    }
+
+    const status = libraryExists
+      ? "Verbunden – Fragenbibliothek vorhanden"
+      : "Verbunden – noch keine Sicherung vorhanden";
+    driveSyncState = { ...driveSyncState, configured: true, status, error: null, reachable: true, libraryExists };
+    return res.json({ ...driveSyncState, configured: true, setupNeeded: false, reachable: true, libraryExists });
+  } catch (error) {
+    driveSyncState = { ...driveSyncState, configured: true, status: "Verbindungsfehler", error: error.message, reachable: false };
+    return res.status(502).json({ ...driveSyncState, configured: true, setupNeeded: false, reachable: false, libraryExists: false });
+  }
+});
+app.post("/api/master/drive/backup", requireMaster, async (req, res) => {
+  try {
+    const store = readQuestionStore();
+    await driveRequest({ action: "save", data: store });
+    driveSyncState = { configured: true, status: "Synchronisiert", lastSync: new Date().toISOString(), error: null };
+    res.json({ ok: true, questionCount: store.questions.length, categoryCount: store.categories.length, status: driveSyncState });
+  } catch (error) {
+    driveSyncState = { ...driveSyncState, status: "Sicherung fehlgeschlagen", error: error.message };
+    res.status(502).json({ error: error.message });
+  }
+});
+app.post("/api/master/drive/restore", requireMaster, async (req, res) => {
+  try {
+    const result = await driveRequest({ action: "load" });
+    if (!result.data) return res.status(404).json({ error: "In Google Drive ist noch keine Fragenbibliothek vorhanden. Sichere zuerst den lokalen Bestand." });
+    if (!Array.isArray(result.data.categories) || !Array.isArray(result.data.questions)) {
+      return res.status(422).json({ error: "Die Datei in Google Drive hat kein gültiges Fragenbibliothek-Format." });
+    }
+    // Erst nach erfolgreicher Validierung lokal ersetzen.
+    fs.mkdirSync(path.dirname(questionStorePath), { recursive: true });
+    fs.writeFileSync(questionStorePath, JSON.stringify(result.data, null, 2), "utf8");
+    driveSyncState = { configured: true, status: "Aus Google Drive geladen", lastSync: new Date().toISOString(), error: null };
+    res.json({ ok: true, store: result.data, questionCount: result.data.questions.length, status: driveSyncState });
+  } catch (error) {
+    driveSyncState = { ...driveSyncState, status: "Wiederherstellung fehlgeschlagen", error: error.message };
+    res.status(502).json({ error: error.message });
+  }
+});
+// Rückwärtskompatibilität für ältere Oberfläche-Versionen: synchronisieren bedeutete bisher laden.
+app.post("/api/master/drive/sync", requireMaster, async (req, res) => {
+  try {
+    const result = await driveRequest({ action: "load" });
+    if (!result.data || !Array.isArray(result.data.categories) || !Array.isArray(result.data.questions)) return res.status(404).json({ error: "Keine gültige Fragenbibliothek in Google Drive gefunden." });
+    fs.writeFileSync(questionStorePath, JSON.stringify(result.data, null, 2), "utf8");
+    driveSyncState = { configured: true, status: "Aus Google Drive geladen", lastSync: new Date().toISOString(), error: null };
+    res.json({ ok: true, store: result.data, status: driveSyncState });
+  } catch (error) { res.status(502).json({ error: error.message }); }
+});
 app.get("/api/master/questions", requireMaster, (req, res) => res.json(readQuestionStore()));
 app.post("/api/master/categories", requireMaster, (req, res) => {
   const name = String(req.body?.name || "").trim().replace(/\s+/g, " ");

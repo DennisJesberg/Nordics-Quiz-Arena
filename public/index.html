@@ -125,6 +125,23 @@
           <section class="question-panel category-panel"><h3>Kategorien verwalten</h3><form id="categoryForm" class="category-form"><input id="newCategoryName" maxlength="40" placeholder="Neue Kategorie …" required><button class="secondary" type="submit">＋ Kategorie hinzufügen</button></form><div id="categoryChips" class="category-chips"></div></section>
         </section>
         
+        <section id="backupView" class="backup-view hidden">
+          <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Datensicherung</h2><p>Deine Fragenbibliothek zentral in deinem Google Drive sichern und bei Bedarf wiederherstellen.</p></div></div>
+          <section class="question-panel drive-panel">
+            <h3>☁ Google Drive – zentrale Fragenbibliothek</h3>
+            <p class="drive-explainer">Der Status zeigt, ob die Verbindung eingerichtet ist. Sichere zuerst deine lokale Fragenbibliothek in Google Drive. Das Laden aus Google Drive ersetzt anschließend den lokalen Fragenbestand.</p>
+            <div class="drive-status-row"><span id="driveStatus" class="drive-status">Verbindungsstatus wird geprüft …</span><button id="driveRefresh" class="secondary" type="button">Status aktualisieren</button></div>
+            <div class="backup-actions">
+              <button id="driveBackupNow" class="primary" type="button">↑ Jetzt zu Google Drive sichern</button>
+              <button id="driveRestoreNow" class="secondary" type="button">↓ Aus Google Drive laden</button>
+            </div>
+            <p id="driveMessage" class="message" aria-live="polite"></p>
+            <details class="drive-help"><summary>Einrichtung – einmalig</summary>
+              <ol><li>Das Google-Apps-Script muss veröffentlicht und erreichbar sein.</li><li>Die Web-App-URL und derselbe geheime Schlüssel müssen als Umgebungsvariablen <code>GOOGLE_DRIVE_SCRIPT_URL</code> und <code>GOOGLE_DRIVE_SYNC_TOKEN</code> gesetzt sein.</li><li>Nach Änderungen an den Umgebungsvariablen den Server neu starten.</li></ol>
+              <p>Der geheime Schlüssel wird nur serverseitig verwendet. Teile ihn nicht mit anderen.</p>
+            </details>
+          </section>
+        </section>
         <div id="navNotice" class="nav-notice hidden" aria-live="polite"></div>
         <button id="logoutBeforeRoom" class="secondary">Abmelden</button>
           </div>
