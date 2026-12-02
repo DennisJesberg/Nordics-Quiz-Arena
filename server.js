@@ -71,8 +71,15 @@ function roomView(room) {
 
 const questionStorePath = path.join(__dirname, "data", "questions.json");
 function readQuestionStore() {
-  try { return JSON.parse(fs.readFileSync(questionStorePath, "utf8")); }
-  catch { return { categories: ["Allgemeinwissen", "Geografie", "Landwirtschaft", "Technik"], questions: [] }; }
+  try {
+    const store = JSON.parse(fs.readFileSync(questionStorePath, "utf8"));
+    if (!Array.isArray(store.categories)) store.categories = ["Allgemeinwissen", "Geografie", "Landwirtschaft", "Technik"];
+    if (!Array.isArray(store.questions)) store.questions = [];
+    if (!Array.isArray(store.locations)) store.locations = [];
+    return store;
+  } catch {
+    return { categories: ["Allgemeinwissen", "Geografie", "Landwirtschaft", "Technik"], questions: [], locations: [] };
+  }
 }
 function writeQuestionStore(store) {
   fs.mkdirSync(path.dirname(questionStorePath), { recursive: true });
@@ -80,6 +87,29 @@ function writeQuestionStore(store) {
   // Drive-Synchronisierung läuft im Hintergrund; lokale Speicherung bleibt die sofortige Rückfallebene.
   if (DRIVE_SYNC_URL && DRIVE_SYNC_TOKEN) syncStoreToDrive(store).catch(() => {});
 }
+
+const FEDERAL_STATES = [
+  "Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg",
+  "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen",
+  "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen"
+];
+
+async function loadCloudStoreIfLocalQuestionsMissing(store) {
+  if (store.questions.length || !DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) return store;
+  try {
+    const result = await driveRequest({ action: "load" });
+    if (result.data && Array.isArray(result.data.questions) && Array.isArray(result.data.categories)) {
+      const restored = { ...result.data, locations: Array.isArray(result.data.locations) ? result.data.locations : [] };
+      fs.mkdirSync(path.dirname(questionStorePath), { recursive: true });
+      fs.writeFileSync(questionStorePath, JSON.stringify(restored, null, 2), "utf8");
+      return restored;
+    }
+  } catch (error) {
+    console.error("Google-Drive-Laden vor Ortsänderung:", error.message);
+  }
+  return store;
+}
+
 async function driveRequest(payload) {
   if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) throw new Error("Google Drive ist noch nicht eingerichtet.");
   const response = await fetch(DRIVE_SYNC_URL, {
@@ -171,6 +201,44 @@ app.post("/api/master/drive/sync", requireMaster, async (req, res) => {
     res.json({ ok: true, store: result.data, status: driveSyncState });
   } catch (error) { res.status(502).json({ error: error.message }); }
 });
+app.get("/api/master/locations", requireMaster, (req, res) => {
+  const store = readQuestionStore();
+  res.json({ states: FEDERAL_STATES, locations: store.locations || [] });
+});
+
+app.post("/api/master/locations", requireMaster, async (req, res) => {
+  const state = String(req.body?.state || "").trim();
+  const name = String(req.body?.name || "").trim().replace(/\\s+/g, " ");
+  const lat = Number(req.body?.lat);
+  const lng = Number(req.body?.lng);
+  if (!FEDERAL_STATES.includes(state)) return res.status(400).json({ error: "Bitte ein gültiges Bundesland auswählen." });
+  if (name.length < 2 || name.length > 100) return res.status(400).json({ error: "Der Ortsname muss 2 bis 100 Zeichen lang sein." });
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 47 || lat > 56 || lng < 5 || lng > 16) {
+    return res.status(400).json({ error: "Bitte einen gültigen Standort in Deutschland auf der Karte auswählen." });
+  }
+  let store = readQuestionStore();
+  store = await loadCloudStoreIfLocalQuestionsMissing(store);
+  if (!Array.isArray(store.locations)) store.locations = [];
+  if (store.locations.some(x => x.state === state && x.name.toLocaleLowerCase("de-DE") === name.toLocaleLowerCase("de-DE"))) {
+    return res.status(409).json({ error: "Dieser Ort ist in diesem Bundesland bereits gespeichert." });
+  }
+  const location = { id: crypto.randomUUID(), state, name, lat, lng, createdAt: new Date().toISOString() };
+  store.locations.push(location);
+  store.locations.sort((a,b) => FEDERAL_STATES.indexOf(a.state) - FEDERAL_STATES.indexOf(b.state) || a.name.localeCompare(b.name, "de"));
+  writeQuestionStore(store);
+  res.status(201).json({ location, states: FEDERAL_STATES, locations: store.locations, questionCount: store.questions.length });
+});
+
+app.delete("/api/master/locations/:id", requireMaster, async (req, res) => {
+  let store = readQuestionStore();
+  store = await loadCloudStoreIfLocalQuestionsMissing(store);
+  const before = (store.locations || []).length;
+  store.locations = (store.locations || []).filter(x => x.id !== req.params.id);
+  if (store.locations.length === before) return res.status(404).json({ error: "Ort nicht gefunden." });
+  writeQuestionStore(store);
+  res.json({ states: FEDERAL_STATES, locations: store.locations });
+});
+
 app.get("/api/master/questions", requireMaster, (req, res) => res.json(readQuestionStore()));
 app.post("/api/master/categories", requireMaster, (req, res) => {
   const name = String(req.body?.name || "").trim().replace(/\s+/g, " ");

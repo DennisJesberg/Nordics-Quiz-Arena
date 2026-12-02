@@ -272,6 +272,7 @@ document.querySelectorAll(".nav-item").forEach(button => {
     document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item === button));
     const view = button.dataset.view;
     $("questionsView").classList.toggle("hidden", view !== "questions");
+    $("citiesView").classList.toggle("hidden", view !== "cities");
     $("backupView").classList.toggle("hidden", view !== "backup");
     if (view === "dashboard") {
       $("masterDashboard").classList.remove("hidden");
@@ -289,6 +290,12 @@ document.querySelectorAll(".nav-item").forEach(button => {
       refreshDriveStatus();
       return;
     }
+    if (view === "cities") {
+      $("navNotice").classList.add("hidden");
+      loadCityStore();
+      setTimeout(initCityMap, 80);
+      return;
+    }
     const labels = { control: "Spielsteuerung", rounds: "Quizrunden", players: "Spieler & Teams", stats: "Statistiken", settings: "Einstellungen", design: "Design & Sounds", security: "Sicherheit & Zugriff", export: "PDF & Export", system: "System & Wartung" };
     $("navNotice").textContent = `${labels[view]} – dieser Bereich wird in den nächsten Entwicklungsschritten eingerichtet.`;
     $("navNotice").classList.remove("hidden");
@@ -298,7 +305,7 @@ document.querySelectorAll(".nav-item").forEach(button => {
 
 
 // Fragenbibliothek – V1.6.7
-let questionStore = { categories: [], questions: [] };
+let questionStore = { categories: [], questions: [], locations: [] };
 async function questionApi(url, options={}) {
   const response = await fetch(url, { ...options, headers: { "Content-Type":"application/json", ...(options.headers||{}) } });
   const data = await response.json().catch(()=>({}));
@@ -334,6 +341,143 @@ $("questionSearch").oninput=renderQuestionStore;$("questionCategoryFilter").onch
 $("questionType").onchange=()=>{$("questionOptionsWrap").classList.toggle("hidden",$("questionType").value!=="multiple_choice");};
 $("questionForm").onsubmit=async event=>{event.preventDefault();const id=$("editingQuestionId").value;const payload={text:$("questionText").value,type:$("questionType").value,category:$("questionCategory").value,options:$("questionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),answer:$("questionAnswer").value};try{const result=await questionApi(id?`/api/master/questions/${encodeURIComponent(id)}`:"/api/master/questions",{method:id?"PUT":"POST",body:JSON.stringify(payload)});questionStore=result.store;renderQuestionStore();resetQuestionForm();setQuestionMessage("Frage wurde gespeichert.","success");}catch(e){setQuestionMessage(e.message,"error");}};
 $("categoryForm").onsubmit=async event=>{event.preventDefault();try{questionStore=await questionApi("/api/master/categories",{method:"POST",body:JSON.stringify({name:$("newCategoryName").value})});$("newCategoryName").value="";renderQuestionStore();}catch(e){alert(e.message);}};
+
+
+
+// Städteverwaltung – V1.6.11
+const cityStates = [
+  "Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg",
+  "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen",
+  "Rheinland-Pfalz", "Saarland", "Sachsen", "Sachsen-Anhalt", "Schleswig-Holstein", "Thüringen"
+];
+let cityLocations = [];
+let cityMap = null;
+let cityMarker = null;
+let selectedCityPoint = null;
+
+function cityMessage(message, kind="") {
+  const el = $("cityMessage");
+  if (!el) return;
+  el.textContent = message;
+  el.className = "message" + (kind ? ` question-message-${kind}` : "");
+}
+function setCityPoint(lat, lng) {
+  selectedCityPoint = { lat: Number(lat), lng: Number(lng) };
+  if (cityMap) {
+    if (cityMarker) cityMarker.setLatLng([lat, lng]);
+    else cityMarker = L.marker([lat, lng]).addTo(cityMap);
+    cityMap.setView([lat, lng], Math.max(cityMap.getZoom(), 10));
+  }
+  $("cityCoordinates").textContent = `Kartenpunkt ausgewählt: ${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+}
+function initCityMap() {
+  const el = $("cityMap");
+  if (!el || el.offsetWidth === 0 || typeof L === "undefined") return;
+  if (!cityMap) {
+    cityMap = L.map(el).setView([51.1, 10.4], 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(cityMap);
+    cityMap.on("click", event => setCityPoint(event.latlng.lat, event.latlng.lng));
+  }
+  setTimeout(() => cityMap.invalidateSize(), 100);
+}
+async function loadCityStore() {
+  try {
+    const data = await questionApi("/api/master/locations");
+    cityLocations = data.locations || [];
+    const state = $("cityState"), listState = $("cityListState");
+    const previous = state.value, previousList = listState.value;
+    state.innerHTML = ""; listState.innerHTML = "";
+    cityStates.forEach(name => {
+      const a = document.createElement("option"); a.value = name; a.textContent = name; state.append(a);
+      const b = document.createElement("option"); b.value = name; b.textContent = name; listState.append(b);
+    });
+    if (cityStates.includes(previous)) state.value = previous;
+    if (cityStates.includes(previousList)) listState.value = previousList;
+    renderCityList();
+  } catch (error) {
+    $("cityList").textContent = error.message;
+    cityMessage(error.message, "error");
+  }
+}
+function renderCityList() {
+  const selected = $("cityListState").value;
+  const list = $("cityList");
+  list.innerHTML = "";
+  const matches = cityLocations.filter(item => item.state === selected).sort((a,b) => a.name.localeCompare(b.name, "de"));
+  $("cityCount").textContent = `${matches.length} ${matches.length === 1 ? "Ort" : "Orte"} in ${selected}`;
+  if (!matches.length) {
+    const empty = document.createElement("p"); empty.className = "empty-state"; empty.textContent = "In diesem Bundesland sind noch keine Orte gespeichert."; list.append(empty); return;
+  }
+  matches.forEach(item => {
+    const row = document.createElement("article"); row.className = "city-item";
+    const details = document.createElement("div");
+    const name = document.createElement("strong"); name.textContent = item.name;
+    const coords = document.createElement("small"); coords.textContent = `${Number(item.lat).toFixed(4)}, ${Number(item.lng).toFixed(4)}`;
+    details.append(name, coords);
+    const actions = document.createElement("div"); actions.className = "city-item-actions";
+    const show = document.createElement("button"); show.type = "button"; show.textContent = "Karte"; show.onclick = () => {
+      setTimeout(initCityMap, 50);
+      document.querySelector('[data-view="cities"]').click();
+      setTimeout(() => { if (cityMap) { cityMap.setView([item.lat, item.lng], 12); setCityPoint(item.lat, item.lng); } }, 180);
+    };
+    const del = document.createElement("button"); del.type = "button"; del.className = "delete-question"; del.textContent = "Löschen";
+    del.onclick = async () => {
+      if (!confirm(`${item.name} wirklich aus ${item.state} löschen?`)) return;
+      try {
+        const data = await questionApi(`/api/master/locations/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+        cityLocations = data.locations || []; renderCityList();
+      } catch (error) { alert(error.message); }
+    };
+    actions.append(show, del); row.append(details, actions); list.append(row);
+  });
+}
+$("cityListState").addEventListener("change", renderCityList);
+$("citySearchButton").addEventListener("click", async () => {
+  const query = $("citySearch").value.trim() || $("cityName").value.trim();
+  if (!query) { cityMessage("Bitte zuerst einen Ortsnamen eingeben.", "error"); return; }
+  const state = $("cityState").value;
+  const search = `${query}, ${state}, Deutschland`;
+  const results = $("citySearchResults");
+  results.textContent = "Suche läuft …";
+  cityMessage("");
+  try {
+    const response = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=de&q=${encodeURIComponent(search)}`, { headers: { "Accept": "application/json" } });
+    if (!response.ok) throw new Error("Kartensuche momentan nicht erreichbar.");
+    const found = await response.json();
+    results.innerHTML = "";
+    if (!found.length) { results.textContent = "Kein Treffer gefunden. Du kannst den Kartenpunkt auch direkt anklicken."; return; }
+    found.forEach(result => {
+      const button = document.createElement("button"); button.type = "button"; button.className = "city-search-result";
+      button.textContent = result.display_name;
+      button.onclick = () => {
+        if (!$("cityName").value.trim()) $("cityName").value = query;
+        setCityPoint(Number(result.lat), Number(result.lon));
+        results.innerHTML = "";
+      };
+      results.append(button);
+    });
+  } catch (error) { results.textContent = error.message; }
+});
+$("cityForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!selectedCityPoint) { cityMessage("Bitte zuerst den Kartenpunkt auswählen.", "error"); return; }
+  const payload = { state: $("cityState").value, name: $("cityName").value.trim(), lat: selectedCityPoint.lat, lng: selectedCityPoint.lng };
+  try {
+    const data = await questionApi("/api/master/locations", { method: "POST", body: JSON.stringify(payload) });
+    cityLocations = data.locations || [];
+    $("cityListState").value = payload.state;
+    $("cityName").value = ""; $("citySearch").value = "";
+    $("citySearchResults").innerHTML = "";
+    selectedCityPoint = null;
+    if (cityMarker) { cityMap.removeLayer(cityMarker); cityMarker = null; }
+    $("cityCoordinates").textContent = "Noch kein Kartenpunkt ausgewählt.";
+    renderCityList();
+    cityMessage(`${payload.name} wurde gespeichert. Die Fragenbibliothek bleibt erhalten (${data.questionCount} Fragen).`, "success");
+  } catch (error) { cityMessage(error.message, "error"); }
+});
 
 const inviteMatch = location.pathname.match(/^\/join\/([A-Z0-9]+)/i);
 if (inviteMatch) { show("join"); $("roomCode").value = inviteMatch[1].toUpperCase(); }

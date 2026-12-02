@@ -42,6 +42,7 @@
             <button class="nav-item active" data-view="dashboard">⌂ <span>Dashboard</span></button>
             <button class="nav-item" data-view="control">▶ <span>Spielsteuerung</span></button>
             <button class="nav-item" data-view="questions">✎ <span>Fragen & Kategorien</span></button>
+            <button class="nav-item" data-view="cities">⚑ <span>Städteverwaltung</span></button>
             <button class="nav-item" data-view="rounds">▤ <span>Quizrunden</span></button>
             <button class="nav-item" data-view="players">♟ <span>Spieler & Teams</span></button>
             <button class="nav-item" data-view="stats">▥ <span>Statistiken</span></button>
@@ -125,6 +126,40 @@
           <section class="question-panel category-panel"><h3>Kategorien verwalten</h3><form id="categoryForm" class="category-form"><input id="newCategoryName" maxlength="40" placeholder="Neue Kategorie …" required><button class="secondary" type="submit">＋ Kategorie hinzufügen</button></form><div id="categoryChips" class="category-chips"></div></section>
         </section>
         
+
+
+        <section id="citiesView" class="cities-view hidden">
+          <div class="questions-heading">
+            <div><div class="eyebrow">MASTERBEREICH · V1.6.11</div><h2>Städte & Gemeinden</h2><p>Orte den 16 Bundesländern zuordnen und ihre Position direkt auf der Karte festlegen.</p></div>
+          </div>
+          <div class="city-manager-grid">
+            <section class="question-panel">
+              <h3>Neuen Ort hinzufügen</h3>
+              <form id="cityForm">
+                <label>Bundesland<select id="cityState" required></select></label>
+                <label>Stadt oder Gemeinde<input id="cityName" maxlength="100" required placeholder="z. B. Kassel"></label>
+                <div class="city-search-row">
+                  <input id="citySearch" type="search" placeholder="Ort auf der Karte suchen …">
+                  <button id="citySearchButton" class="secondary" type="button">Suchen</button>
+                </div>
+                <div id="citySearchResults" class="city-search-results" aria-live="polite"></div>
+                <p class="city-map-hint">Wähle einen Suchtreffer oder klicke direkt auf die Karte, um den Kartenpunkt festzulegen.</p>
+                <div id="cityMap" role="application" aria-label="Karte zur Auswahl des Ortsstandorts"></div>
+                <p id="cityCoordinates" class="city-coordinates">Noch kein Kartenpunkt ausgewählt.</p>
+                <button class="primary" type="submit">＋ Ort speichern</button>
+                <p id="cityMessage" class="message" aria-live="polite"></p>
+              </form>
+            </section>
+            <section class="question-panel">
+              <h3>Gespeicherte Orte</h3>
+              <label>Bundesland anzeigen<select id="cityListState"></select></label>
+              <div id="cityCount" class="city-count">0 Orte gespeichert</div>
+              <div id="cityList" class="city-list"><p class="empty-state">Orte werden geladen …</p></div>
+            </section>
+          </div>
+          <p class="city-data-note">Die Orte werden zusammen mit der Fragenbibliothek gespeichert und über die bestehende Google-Drive-Synchronisierung gesichert. Kartenmaterial © OpenStreetMap-Mitwirkende.</p>
+        </section>
+
         <section id="backupView" class="backup-view hidden">
           <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Datensicherung</h2><p>Deine Fragenbibliothek zentral in deinem Google Drive sichern und bei Bedarf wiederherstellen.</p></div></div>
           <section class="question-panel drive-panel">
@@ -199,6 +234,7 @@
   </main>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="/app.js"></script>
 </body>
 </html>

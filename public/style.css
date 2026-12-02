@@ -179,3 +179,27 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 /* V1.6.9 – Datensicherung */
 .backup-view{padding:8px 0 24px;color:#f2f2f4}.backup-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.backup-actions button{min-height:46px;flex:1 1 240px}.backup-view .drive-panel{max-width:100%}.backup-view .drive-explainer{max-width:900px}
 @media(max-width:680px){.backup-actions{flex-direction:column}.backup-actions button{width:100%;min-height:48px}}
+
+
+/* V1.6.11 – Städteverwaltung */
+.cities-view{padding:8px 0 24px;color:#f2f2f4}
+.city-manager-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:18px;align-items:start}
+#cityMap{width:100%;height:390px;border:1px solid #44444e;border-radius:10px;overflow:hidden;background:#17171c;z-index:1}
+.city-search-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.city-search-row input{flex:1;min-width:0}
+.city-search-results{display:grid;gap:6px;margin-top:8px}
+.city-search-result{padding:9px 11px;text-align:left;background:#202027;color:#eee;border:1px solid #454550;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
+.city-search-result:hover{border-color:#b9b9c5;background:#292932}
+.city-map-hint,.city-data-note{color:#aaaab4;font-size:13px;line-height:1.5}
+.city-coordinates{color:#c9c9d1;font-size:12px;min-height:18px}
+.city-count{color:#bcbcc5;font-size:13px;margin:0 0 10px}
+.city-list{display:grid;gap:8px;max-height:650px;overflow:auto}
+.city-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px;background:#101015;border:1px solid #34343d;border-radius:9px}
+.city-item strong,.city-item small{display:block}
+.city-item small{margin-top:4px;color:#9999a4;font-size:11px}
+.city-item-actions{display:flex;gap:6px;flex-shrink:0}
+.city-item-actions button{padding:7px 10px;background:#222229;border:1px solid #494952;border-radius:7px;color:#eee;cursor:pointer}
+.city-item-actions .delete-question{border-color:#87313b;color:#ffb5bd}
+.city-data-note{margin-top:4px}
+@media(max-width:850px){.city-manager-grid{grid-template-columns:1fr}}
+@media(max-width:680px){#cityMap{height:320px}.city-search-row{flex-direction:column;align-items:stretch}.city-search-row button{min-height:44px}.city-item{align-items:flex-start}.city-item-actions{flex-direction:column}.city-item-actions button{min-width:76px;min-height:40px}.cities-view .question-panel{padding:14px}}

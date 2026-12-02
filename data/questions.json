@@ -5,34 +5,6 @@
     "Landwirtschaft",
     "Technik"
   ],
-  "questions": [
-    {
-      "id": "87af04b3-1efc-4713-adcc-a87aae32c4c5",
-      "text": "Wie heißt die Hauptstadt von Frankreich?",
-      "type": "multiple_choice",
-      "category": "Allgemeinwissen",
-      "options": [
-        "Paris",
-        "Rom",
-        "Madrid",
-        "Berlin"
-      ],
-      "answer": "Paris",
-      "createdAt": "2026-12-01T23:22:14.707Z"
-    },
-    {
-      "id": "f054c7c5-6d82-428e-a97d-eb3810881166",
-      "text": "Wie heißt die Hauptstadt  von Deutschland",
-      "type": "multiple_choice",
-      "category": "Allgemeinwissen",
-      "options": [
-        "Berlin",
-        "Hamburg",
-        "München",
-        "Köln"
-      ],
-      "answer": "Berlin",
-      "createdAt": "2026-12-01T23:14:31.776Z"
-    }
-  ]
+  "questions": [],
+  "locations": []
 }

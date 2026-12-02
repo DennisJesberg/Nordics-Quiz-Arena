@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.8 – Google-Drive-Anbindung (Test)
+# Nordic Quiz Arena V1.6.11 – Städteverwaltung und Google-Drive-Synchronisierung
 
 Diese Version basiert auf dem bereitgestellten V1.6.8-Projekt. Der freigegebene 325-px-Header und die vorhandene Fragenverwaltung bleiben erhalten.
 
@@ -28,6 +28,8 @@ Die Synchronisierung ist absichtlich nicht automatisch beim Serverstart als Down
 
 ## Google Apps Script
 
+Die Datei `google-drive/Code.gs` ist die Referenzfassung für die Apps-Script-Brücke. Der geheime Schlüssel wird ausschließlich in Script Properties unter `SYNC_TOKEN` gespeichert, nicht im Quellcode.
+
 Die Server-Schnittstelle erwartet die Antwortfelder `success: true` und beim Laden `data`. Die Serverlogik akzeptiert zusätzlich `ok: true` für ältere Bridge-Versionen. Die aktuelle Apps-Script-Fassung mit `Drive.Files.create`, `Drive.Files.update`, `Drive.Files.get` und `Drive.Files.remove` ist damit kompatibel.
 
 ## Hinweis zur Sicherheit und zum Betrieb
@@ -44,3 +46,15 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 ## V1.6.10 – echter Google-Drive-Verbindungstest
 
 „Status aktualisieren“ führt jetzt eine schreibgeschützte Anfrage an die Apps-Script-Bridge aus (Aktion `load`). Dabei wird nichts in Google Drive verändert. Die Anzeige unterscheidet zwischen erreichbarem Drive ohne Sicherungsdatei, erreichbarem Drive mit Fragenbibliothek und einem Verbindungs-/Bridge-Fehler. Erst die separate Schaltfläche „Jetzt zu Google Drive sichern“ schreibt den lokalen Fragenbestand in die Cloud.
+
+
+## V1.6.11 – Städteverwaltung
+
+- Neue Master-Navigation „Städteverwaltung“.
+- Alle 16 Bundesländer sind fest hinterlegt.
+- Städte und Gemeinden können je Bundesland gespeichert und gelöscht werden.
+- Die Ortsposition wird per Kartensuche (OpenStreetMap/Nominatim) oder direkt durch Anklicken der Karte festgelegt; Koordinaten müssen nicht manuell eingegeben werden.
+- Ortsdaten liegen im selben Fragenbibliotheks-Datensatz und werden mit der bestehenden Google-Drive-Sicherung synchronisiert.
+- Beim ersten Hinzufügen/Löschen eines Orts versucht der Server, eine vorhandene Cloud-Fragenbibliothek zu laden, falls die lokale Fragenliste leer ist. Damit wird verhindert, dass eine leere frische Render-Instanz die Cloud-Fragen überschreibt.
+
+**Hinweis:** Für die Kartendarstellung und Ortssuche ist eine Internetverbindung erforderlich. Die Kartenkacheln stammen von OpenStreetMap; die Ortssuche nutzt Nominatim. Bitte Suchanfragen nicht automatisiert oder in großen Mengen ausführen.
