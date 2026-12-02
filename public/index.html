@@ -131,8 +131,21 @@
 
         <section id="citiesView" class="cities-view hidden">
           <div class="questions-heading">
-            <div><div class="eyebrow">MASTERBEREICH · V1.6.11</div><h2>Städte & Gemeinden</h2><p>Orte den 16 Bundesländern zuordnen und ihre Position direkt auf der Karte festlegen.</p></div>
+            <div><div class="eyebrow">MASTERBEREICH · V1.6.12</div><h2>Städte & Gemeinden</h2><p>Orte den 16 Bundesländern zuordnen und ihre Position direkt auf der Karte festlegen.</p></div>
           </div>
+          <section class="question-panel state-overview-panel">
+            <div class="state-overview-heading">
+              <div><h3>Bundesländerübersicht</h3><p>Automatische Anzahl der gespeicherten Städte und Gemeinden je Bundesland.</p></div>
+              <strong id="cityGrandTotal" class="state-grand-total">0 Orte gesamt</strong>
+            </div>
+            <div class="state-overview-table-wrap">
+              <table class="state-overview-table">
+                <thead><tr><th>Bundesland</th><th>Anzahl Orte</th></tr></thead>
+                <tbody id="stateOverviewBody"></tbody>
+                <tfoot><tr><th>Gesamt</th><th id="stateOverviewTotal">0</th></tr></tfoot>
+              </table>
+            </div>
+          </section>
           <div class="city-manager-grid">
             <section class="question-panel">
               <h3>Neuen Ort hinzufügen</h3>

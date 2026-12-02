@@ -203,3 +203,24 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .city-data-note{margin-top:4px}
 @media(max-width:850px){.city-manager-grid{grid-template-columns:1fr}}
 @media(max-width:680px){#cityMap{height:320px}.city-search-row{flex-direction:column;align-items:stretch}.city-search-row button{min-height:44px}.city-item{align-items:flex-start}.city-item-actions{flex-direction:column}.city-item-actions button{min-width:76px;min-height:40px}.cities-view .question-panel{padding:14px}}
+
+
+/* V1.6.12 – Bundesländerübersicht */
+.state-overview-panel { margin: 0 0 1.25rem; }
+.state-overview-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
+.state-overview-heading h3 { margin:0 0 .25rem; }
+.state-overview-heading p { margin:0; color:var(--muted, #aeb8c7); }
+.state-grand-total { white-space:nowrap; padding:.55rem .85rem; border:1px solid var(--border, #344052); border-radius:999px; }
+.state-overview-table-wrap { width:100%; overflow-x:auto; }
+.state-overview-table { width:100%; border-collapse:collapse; }
+.state-overview-table th,.state-overview-table td { padding:.65rem .8rem; border-bottom:1px solid var(--border, #344052); text-align:left; }
+.state-overview-table thead th { color:var(--muted, #aeb8c7); font-size:.85rem; }
+.state-overview-table th:last-child,.state-overview-table td:last-child { text-align:right; width:8rem; }
+.state-overview-table tfoot th { border-bottom:0; padding-top:.85rem; font-weight:800; }
+.state-overview-link { padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; text-decoration:underline; text-decoration-color:transparent; text-underline-offset:3px; }
+.state-overview-link:hover,.state-overview-link:focus-visible { color:var(--accent, #e4b85c); text-decoration-color:currentColor; }
+.state-overview-count { font-variant-numeric:tabular-nums; font-weight:700; }
+@media (max-width:640px) {
+  .state-overview-heading { align-items:flex-start; flex-direction:column; }
+  .state-overview-table th,.state-overview-table td { padding:.6rem .45rem; }
+}

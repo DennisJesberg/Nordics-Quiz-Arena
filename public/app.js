@@ -344,7 +344,7 @@ $("categoryForm").onsubmit=async event=>{event.preventDefault();try{questionStor
 
 
 
-// Städteverwaltung – V1.6.11
+// Städteverwaltung – V1.6.12
 const cityStates = [
   "Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg",
   "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen",
@@ -402,7 +402,43 @@ async function loadCityStore() {
     cityMessage(error.message, "error");
   }
 }
+function renderStateOverview() {
+  const body = $("stateOverviewBody");
+  if (!body) return;
+  body.innerHTML = "";
+  const counts = new Map(cityStates.map(name => [name, 0]));
+  cityLocations.forEach(item => {
+    if (counts.has(item.state)) counts.set(item.state, counts.get(item.state) + 1);
+  });
+  let total = 0;
+  cityStates.forEach(name => {
+    const count = counts.get(name) || 0;
+    total += count;
+    const row = document.createElement("tr");
+    row.className = "state-overview-row";
+    const stateCell = document.createElement("td");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "state-overview-link";
+    open.textContent = name;
+    open.setAttribute("aria-label", `${name}: ${count} Orte anzeigen`);
+    open.addEventListener("click", () => {
+      $("cityListState").value = name;
+      renderCityList();
+      $("cityList").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    stateCell.append(open);
+    const countCell = document.createElement("td");
+    countCell.className = "state-overview-count";
+    countCell.textContent = String(count);
+    row.append(stateCell, countCell);
+    body.append(row);
+  });
+  $("stateOverviewTotal").textContent = String(total);
+  $("cityGrandTotal").textContent = `${total} ${total === 1 ? "Ort" : "Orte"} gesamt`;
+}
 function renderCityList() {
+  renderStateOverview();
   const selected = $("cityListState").value;
   const list = $("cityList");
   list.innerHTML = "";
