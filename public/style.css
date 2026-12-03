@@ -235,3 +235,14 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .map-target-wrap .form-help { margin:0; color:var(--muted,#aaa); font-size:.9rem; }
 .map-target-wrap select { width:100%; }
 .question-target-meta { display:block; margin-top:5px; color:var(--muted,#aaa); font-size:.85rem; }
+
+/* V1.6.15 – Quizsteuerung */
+.quiz-control-status{display:flex;align-items:center;gap:10px;justify-content:center;margin:10px 0 14px;color:var(--text,#f4f4f5);text-align:center}
+.quiz-status-dot{width:10px;height:10px;border-radius:50%;background:#92929b;display:inline-block;flex:0 0 auto}
+.quiz-status-dot.running{background:#35b66a;box-shadow:0 0 10px #35b66a88}
+.quiz-status-dot.paused{background:#e5a52b}
+.quiz-status-dot.ended{background:#d85b5b}
+.quiz-control-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.quiz-control-actions button:disabled{opacity:.42;cursor:not-allowed}
+.player-quiz-status{font-weight:700;margin-top:12px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.07)}
+@media(max-width:620px){.quiz-control-actions{display:grid;grid-template-columns:1fr 1fr}.quiz-control-actions button{width:100%}}

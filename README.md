@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.14 – Städteverwaltung und Google-Drive-Synchronisierung
+# Nordic Quiz Arena V1.6.15 – Städteverwaltung und Google-Drive-Synchronisierung
 
 Diese Version basiert auf dem bereitgestellten V1.6.8-Projekt. Der freigegebene 325-px-Header und die vorhandene Fragenverwaltung bleiben erhalten.
 
@@ -48,7 +48,7 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 „Status aktualisieren“ führt jetzt eine schreibgeschützte Anfrage an die Apps-Script-Bridge aus (Aktion `load`). Dabei wird nichts in Google Drive verändert. Die Anzeige unterscheidet zwischen erreichbarem Drive ohne Sicherungsdatei, erreichbarem Drive mit Fragenbibliothek und einem Verbindungs-/Bridge-Fehler. Erst die separate Schaltfläche „Jetzt zu Google Drive sichern“ schreibt den lokalen Fragenbestand in die Cloud.
 
 
-## V1.6.14 – Städteverwaltung
+## V1.6.15 – Städteverwaltung
 
 - Neue Master-Navigation „Städteverwaltung“.
 - Alle 16 Bundesländer sind fest hinterlegt.
@@ -60,15 +60,21 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 **Hinweis:** Für die Kartendarstellung und Ortssuche ist eine Internetverbindung erforderlich. Die Kartenkacheln stammen von OpenStreetMap; die Ortssuche nutzt Nominatim. Bitte Suchanfragen nicht automatisiert oder in großen Mengen ausführen.
 
 
-## V1.6.14
+## V1.6.15
 - Lädt die Google-Drive-Bibliothek automatisch über die Master-API, wenn auf dem Server noch kein lokaler Fragenbestand vorhanden ist.
 - Zeigt für jedes Bundesland eine interaktive Karte mit den gespeicherten Stadt- und Gemeindestandorten.
 - Klick auf eine Bundesland-Zeile zeigt die zugehörigen Markierungen; Klick auf eine Markierung zeigt den Ortsnamen.
 
 
-## V1.6.14 – Städtefragen-Anbindung
+## V1.6.15 – Städtefragen-Anbindung
 - Kartenfragen können ein gespeichertes Ziel aus der Städteverwaltung auswählen.
 - Auswahl erfolgt nach Bundesland und Stadt/Gemeinde.
 - Zielname und gespeicherte Koordinaten werden an der Frage hinterlegt.
 - Beim Bearbeiten einer Kartenfrage bleibt der ausgewählte Zielort erhalten.
 - Die bestehende Städteverwaltung, Bundesländerkarten und der Header bleiben unverändert.
+
+
+## V1.6.15 – Quizsteuerung
+- Serverseitige Quizstatus-Steuerung: Start, Pause, Fortsetzen und Beenden.
+- Status wird an alle verbundenen Spieler synchronisiert und in der Lobby angezeigt.
+- Die Steuerung bildet die Grundlage für die anschließende Fragenfreigabe.

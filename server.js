@@ -60,6 +60,7 @@ function roomView(room) {
     code: room.code,
     maxPlayers: room.maxPlayers,
     settings: room.settings || { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
+    quiz: room.quiz || { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
     players: [...room.players.entries()].map(([id, player]) => ({
       id,
       name: player.name,
@@ -346,6 +347,7 @@ app.post("/api/rooms", requireMaster, (req, res) => {
     code,
     maxPlayers,
     settings: { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
+    quiz: { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
     players: new Map(),
     removedNames: new Set()
   };
@@ -454,6 +456,40 @@ io.on("connection", socket => {
       io.to(roomCode).emit("room:update", roomView(room));
     }
     callback?.({ ok: true });
+  });
+
+  socket.on("host:quiz-control", ({ code, action } = {}, callback = () => {}) => {
+    if (!sess?.isMaster) return callback({ error: "Master-Anmeldung erforderlich." });
+    const roomCode = String(code || socket.data.hostCode || "").toUpperCase();
+    const room = rooms.get(roomCode);
+    if (!room) return callback({ error: "Lobby nicht gefunden." });
+
+    const now = new Date().toISOString();
+    if (!room.quiz) room.quiz = { status: "lobby", startedAt: null, pausedAt: null, endedAt: null };
+    if (action === "start") {
+      if (room.quiz.status !== "lobby") return callback({ error: "Das Quiz wurde bereits gestartet." });
+      room.quiz = { status: "running", startedAt: now, pausedAt: null, endedAt: null };
+    } else if (action === "pause") {
+      if (room.quiz.status !== "running") return callback({ error: "Das Quiz läuft momentan nicht." });
+      room.quiz.status = "paused";
+      room.quiz.pausedAt = now;
+    } else if (action === "resume") {
+      if (room.quiz.status !== "paused") return callback({ error: "Das Quiz ist nicht pausiert." });
+      room.quiz.status = "running";
+      room.quiz.pausedAt = null;
+    } else if (action === "end") {
+      if (room.quiz.status === "lobby" || room.quiz.status === "ended") return callback({ error: "Es läuft kein Quiz, das beendet werden kann." });
+      room.quiz.status = "ended";
+      room.quiz.endedAt = now;
+      room.quiz.pausedAt = null;
+    } else {
+      return callback({ error: "Unbekannte Steueraktion." });
+    }
+
+    const view = roomView(room);
+    callback({ ok: true, room: view });
+    io.to(roomCode).emit("room:update", view);
+    io.to(roomCode).emit("quiz:status", { status: room.quiz.status });
   });
 
   socket.on("host:update-settings", ({ code, settings } = {}, callback = () => {}) => {

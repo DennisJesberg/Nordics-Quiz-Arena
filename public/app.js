@@ -141,9 +141,53 @@ $("create").onclick = async () => {
 };
 
 
+function renderQuizControls(quiz) {
+  const status = quiz?.status || "lobby";
+  const labels = {
+    lobby: "Lobby – Quiz noch nicht gestartet",
+    running: "Quiz läuft",
+    paused: "Quiz pausiert",
+    ended: "Quiz beendet"
+  };
+  const dot = $("quizStatusDot");
+  const label = $("quizStatusText");
+  if (label) label.textContent = labels[status] || labels.lobby;
+  if (dot) dot.className = `quiz-status-dot ${status}`;
+  if ($("startQuiz")) $("startQuiz").disabled = status !== "lobby";
+  if ($("pauseQuiz")) $("pauseQuiz").disabled = status !== "running";
+  if ($("resumeQuiz")) $("resumeQuiz").disabled = status !== "paused";
+  if ($("endQuiz")) $("endQuiz").disabled = status !== "running" && status !== "paused";
+  if (role === "player" && $("playerQuizStatus")) {
+    $("playerQuizStatus").textContent = `Quizstatus: ${labels[status] || labels.lobby}`;
+    $("playerStatus").textContent = status === "running"
+      ? "Das Quiz läuft. Der Master steuert den weiteren Ablauf."
+      : status === "paused"
+        ? "Das Quiz wurde vom Master pausiert. Bitte warten …"
+        : status === "ended"
+          ? "Das Quiz wurde beendet."
+          : "Der Spielleiter bereitet das Quiz vor. Bitte warten …";
+  }
+}
+function sendQuizControl(action) {
+  if (role !== "host" || !code) return;
+  $("quizControlMessage").textContent = "Steuerung wird übertragen …";
+  socket.emit("host:quiz-control", { code, action }, result => {
+    if (result?.error) {
+      $("quizControlMessage").textContent = result.error;
+      return;
+    }
+    if (result?.room) {
+      latestRoom = result.room;
+      renderQuizControls(result.room.quiz);
+    }
+    $("quizControlMessage").textContent = "Status wurde an alle Spieler übertragen.";
+  });
+}
+
 function updateMasterDashboard(room) {
   if (!room) return;
   latestRoom = room;
+  renderQuizControls(room.quiz);
   $("dashCode").textContent = room.code;
   $("dashCount").textContent = `${room.players.length} / ${room.maxPlayers}`;
   $("dashMaxVal").textContent = room.maxPlayers;
@@ -165,6 +209,12 @@ function saveMasterSettings() {
   });
 }
 $("masterPlays").onchange = saveMasterSettings;
+$("startQuiz").onclick = () => sendQuizControl("start");
+$("pauseQuiz").onclick = () => sendQuizControl("pause");
+$("resumeQuiz").onclick = () => sendQuizControl("resume");
+$("endQuiz").onclick = () => {
+  if (confirm("Möchtest du das Quiz wirklich beenden?")) sendQuizControl("end");
+};
 $("dashCopy").onclick = async () => {
   try { await navigator.clipboard.writeText(code); $("dashCopy").textContent = "✓"; }
   catch { alert("Quizraum-Code: " + code); }
@@ -227,6 +277,7 @@ $("joinBtn").onclick = () => {
       ? "Du bist wieder verbunden. Warte auf den Spielleiter …"
       : "Der Spielleiter bereitet das Quiz vor. Bitte warten …";
     updatePlayerLobby(result.room);
+    renderQuizControls(result.room.quiz);
   });
 };
 
@@ -255,6 +306,7 @@ socket.on("room:update", room => {
     updateMasterDashboard(room);
   } else if (role === "player") {
     updatePlayerLobby(room);
+    renderQuizControls(room.quiz);
   }
 });
 

@@ -86,8 +86,14 @@
               <h3>🎮 Quiz Steuerung</h3>
               <div class="control-main">
                 <div class="question-stack"><span>?</span></div>
-                <button id="startQuiz" class="start-quiz" disabled title="Die Quizfunktion wird im nächsten Entwicklungsschritt ergänzt">▶ Quiz starten</button>
-                <p class="coming-soon">Die Quizfunktionen werden als nächster Schritt ergänzt.</p>
+                <div class="quiz-control-status"><span id="quizStatusDot" class="quiz-status-dot"></span><strong id="quizStatusText">Lobby – Quiz noch nicht gestartet</strong></div>
+                <div class="quiz-control-actions">
+                  <button id="startQuiz" class="start-quiz">▶ Quiz starten</button>
+                  <button id="pauseQuiz" class="secondary" disabled>Ⅱ Quiz pausieren</button>
+                  <button id="resumeQuiz" class="secondary" disabled>▶ Fortsetzen</button>
+                  <button id="endQuiz" class="danger-button" disabled>■ Quiz beenden</button>
+                </div>
+                <p id="quizControlMessage" class="form-help" aria-live="polite">Der Quizstatus wird für alle Spieler synchron angezeigt.</p>
               </div>
               <div class="master-shortcuts">
                 <button disabled>＋<small>Fragen<br>verwalten</small></button>
@@ -237,6 +243,7 @@
             <div class="waiting-message">
               <strong id="waitingTitle">Du bist dabei!</strong>
               <p id="playerStatus">Der Spielleiter bereitet das Quiz vor. Bitte warten …</p>
+              <p id="playerQuizStatus" class="player-quiz-status" aria-live="polite">Quizstatus: Lobby</p>
               <div class="pulse-dots"><i></i><i></i><i></i></div>
             </div>
           </section>

@@ -1,8 +1,8 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.14",
+  "version": "1.6.15",
   "private": true,
-  "description": "Nordic Quiz Arena – Kartenfragen mit gespeicherten Stadtzielen",
+  "description": "Nordic Quiz Arena – synchronisierte Master-Quizsteuerung",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
