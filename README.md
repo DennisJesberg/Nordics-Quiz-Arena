@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.12 – Städteverwaltung und Google-Drive-Synchronisierung
+# Nordic Quiz Arena V1.6.13 – Städteverwaltung und Google-Drive-Synchronisierung
 
 Diese Version basiert auf dem bereitgestellten V1.6.8-Projekt. Der freigegebene 325-px-Header und die vorhandene Fragenverwaltung bleiben erhalten.
 
@@ -48,7 +48,7 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 „Status aktualisieren“ führt jetzt eine schreibgeschützte Anfrage an die Apps-Script-Bridge aus (Aktion `load`). Dabei wird nichts in Google Drive verändert. Die Anzeige unterscheidet zwischen erreichbarem Drive ohne Sicherungsdatei, erreichbarem Drive mit Fragenbibliothek und einem Verbindungs-/Bridge-Fehler. Erst die separate Schaltfläche „Jetzt zu Google Drive sichern“ schreibt den lokalen Fragenbestand in die Cloud.
 
 
-## V1.6.12 – Städteverwaltung
+## V1.6.13 – Städteverwaltung
 
 - Neue Master-Navigation „Städteverwaltung“.
 - Alle 16 Bundesländer sind fest hinterlegt.
@@ -58,3 +58,9 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 - Beim ersten Hinzufügen/Löschen eines Orts versucht der Server, eine vorhandene Cloud-Fragenbibliothek zu laden, falls die lokale Fragenliste leer ist. Damit wird verhindert, dass eine leere frische Render-Instanz die Cloud-Fragen überschreibt.
 
 **Hinweis:** Für die Kartendarstellung und Ortssuche ist eine Internetverbindung erforderlich. Die Kartenkacheln stammen von OpenStreetMap; die Ortssuche nutzt Nominatim. Bitte Suchanfragen nicht automatisiert oder in großen Mengen ausführen.
+
+
+## V1.6.13
+- Lädt die Google-Drive-Bibliothek automatisch über die Master-API, wenn auf dem Server noch kein lokaler Fragenbestand vorhanden ist.
+- Zeigt für jedes Bundesland eine interaktive Karte mit den gespeicherten Stadt- und Gemeindestandorten.
+- Klick auf eine Bundesland-Zeile zeigt die zugehörigen Markierungen; Klick auf eine Markierung zeigt den Ortsnamen.

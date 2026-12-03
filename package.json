@@ -1,8 +1,8 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.12",
+  "version": "1.6.13",
   "private": true,
-  "description": "Nordic Quiz Arena – Google-Drive-Fragenbibliothek, Städteverwaltung und Bundesländerübersicht",
+  "description": "Nordic Quiz Arena – automatisches Google-Drive-Laden, Städteverwaltung und interaktive Bundesländerkarten",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

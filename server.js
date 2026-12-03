@@ -95,11 +95,18 @@ const FEDERAL_STATES = [
 ];
 
 async function loadCloudStoreIfLocalQuestionsMissing(store) {
-  if (store.questions.length || !DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) return store;
+  const localQuestionsExist = Array.isArray(store.questions) && store.questions.length > 0;
+  const localLocationsExist = Array.isArray(store.locations) && store.locations.length > 0;
+  if ((localQuestionsExist && localLocationsExist) || !DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) return store;
   try {
     const result = await driveRequest({ action: "load" });
     if (result.data && Array.isArray(result.data.questions) && Array.isArray(result.data.categories)) {
-      const restored = { ...result.data, locations: Array.isArray(result.data.locations) ? result.data.locations : [] };
+      // Bei leerem lokalem Bestand die komplette Bibliothek wiederherstellen.
+      // Sind lokale Fragen vorhanden, aber Orte fehlen, nur die Ortsliste ergänzen,
+      // damit keine neueren lokalen Fragen durch einen älteren Cloud-Stand ersetzt werden.
+      const restored = localQuestionsExist
+        ? { ...store, locations: Array.isArray(result.data.locations) ? result.data.locations : [] }
+        : { ...result.data, locations: Array.isArray(result.data.locations) ? result.data.locations : [] };
       fs.mkdirSync(path.dirname(questionStorePath), { recursive: true });
       fs.writeFileSync(questionStorePath, JSON.stringify(restored, null, 2), "utf8");
       return restored;
@@ -201,8 +208,9 @@ app.post("/api/master/drive/sync", requireMaster, async (req, res) => {
     res.json({ ok: true, store: result.data, status: driveSyncState });
   } catch (error) { res.status(502).json({ error: error.message }); }
 });
-app.get("/api/master/locations", requireMaster, (req, res) => {
-  const store = readQuestionStore();
+app.get("/api/master/locations", requireMaster, async (req, res) => {
+  let store = readQuestionStore();
+  store = await loadCloudStoreIfLocalQuestionsMissing(store);
   res.json({ states: FEDERAL_STATES, locations: store.locations || [] });
 });
 
@@ -239,7 +247,11 @@ app.delete("/api/master/locations/:id", requireMaster, async (req, res) => {
   res.json({ states: FEDERAL_STATES, locations: store.locations });
 });
 
-app.get("/api/master/questions", requireMaster, (req, res) => res.json(readQuestionStore()));
+app.get("/api/master/questions", requireMaster, async (req, res) => {
+  let store = readQuestionStore();
+  store = await loadCloudStoreIfLocalQuestionsMissing(store);
+  res.json(store);
+});
 app.post("/api/master/categories", requireMaster, (req, res) => {
   const name = String(req.body?.name || "").trim().replace(/\s+/g, " ");
   if (name.length < 2 || name.length > 40) return res.status(400).json({ error: "Kategorie muss 2 bis 40 Zeichen lang sein." });

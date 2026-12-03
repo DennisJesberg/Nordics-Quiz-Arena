@@ -344,7 +344,7 @@ $("categoryForm").onsubmit=async event=>{event.preventDefault();try{questionStor
 
 
 
-// Städteverwaltung – V1.6.12
+// Städteverwaltung – V1.6.13
 const cityStates = [
   "Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg",
   "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen",
@@ -354,6 +354,18 @@ let cityLocations = [];
 let cityMap = null;
 let cityMarker = null;
 let selectedCityPoint = null;
+let stateOverviewMap = null;
+let stateOverviewMarkers = null;
+let activeOverviewState = null;
+
+const stateMapCenters = {
+  "Baden-Württemberg":[48.55,9.0],"Bayern":[48.95,11.4],"Berlin":[52.52,13.405],
+  "Brandenburg":[52.4,13.1],"Bremen":[53.08,8.8],"Hamburg":[53.55,10.0],
+  "Hessen":[50.65,9.0],"Mecklenburg-Vorpommern":[53.7,12.5],
+  "Niedersachsen":[52.8,9.3],"Nordrhein-Westfalen":[51.45,7.5],
+  "Rheinland-Pfalz":[49.9,7.3],"Saarland":[49.38,6.9],"Sachsen":[51.0,13.4],
+  "Sachsen-Anhalt":[51.95,11.7],"Schleswig-Holstein":[54.2,9.8],"Thüringen":[50.9,11.0]
+};
 
 function cityMessage(message, kind="") {
   const el = $("cityMessage");
@@ -397,10 +409,55 @@ async function loadCityStore() {
     if (cityStates.includes(previous)) state.value = previous;
     if (cityStates.includes(previousList)) listState.value = previousList;
     renderCityList();
+    showStateOverviewMap(listState.value || "Hessen");
   } catch (error) {
     $("cityList").textContent = error.message;
     cityMessage(error.message, "error");
   }
+}
+function initStateOverviewMap() {
+  const el = $("stateOverviewMap");
+  if (!el || el.offsetWidth === 0 || typeof L === "undefined") return;
+  if (!stateOverviewMap) {
+    stateOverviewMap = L.map(el).setView([51.1, 10.4], 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(stateOverviewMap);
+    stateOverviewMarkers = L.featureGroup().addTo(stateOverviewMap);
+  }
+  setTimeout(() => stateOverviewMap.invalidateSize(), 120);
+}
+function showStateOverviewMap(state) {
+  activeOverviewState = state;
+  initStateOverviewMap();
+  if (!stateOverviewMap || !stateOverviewMarkers) return;
+  stateOverviewMarkers.clearLayers();
+  const matches = cityLocations.filter(item => item.state === state &&
+    Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng)));
+  matches.forEach(item => {
+    const marker = L.marker([Number(item.lat), Number(item.lng)]);
+    marker.bindPopup(`<strong>${escapeHtml(item.name)}</strong>`);
+    stateOverviewMarkers.addLayer(marker);
+  });
+  $("stateMapTitle").textContent = `Karte: ${state}`;
+  $("stateMapDescription").textContent = matches.length
+    ? `${matches.length} gespeicherte ${matches.length === 1 ? "Stadt oder Gemeinde" : "Städte und Gemeinden"} – Markierung anklicken, um den Ortsnamen zu sehen.`
+    : `Für ${state} sind noch keine Standorte gespeichert.`;
+  const center = stateMapCenters[state] || [51.1, 10.4];
+  if (matches.length === 1) {
+    stateOverviewMap.setView([Number(matches[0].lat), Number(matches[0].lng)], 10);
+  } else if (matches.length > 1) {
+    stateOverviewMap.fitBounds(stateOverviewMarkers.getBounds().pad(0.18), { maxZoom: 9 });
+  } else {
+    stateOverviewMap.setView(center, state === "Berlin" || state === "Bremen" || state === "Hamburg" ? 10 : 7);
+  }
+  setTimeout(() => stateOverviewMap.invalidateSize(), 150);
+}
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
 }
 function renderStateOverview() {
   const body = $("stateOverviewBody");
@@ -425,7 +482,7 @@ function renderStateOverview() {
     open.addEventListener("click", () => {
       $("cityListState").value = name;
       renderCityList();
-      $("cityList").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      showStateOverviewMap(name);
     });
     stateCell.append(open);
     const countCell = document.createElement("td");
@@ -440,6 +497,7 @@ function renderStateOverview() {
 function renderCityList() {
   renderStateOverview();
   const selected = $("cityListState").value;
+  if (activeOverviewState === selected) showStateOverviewMap(selected);
   const list = $("cityList");
   list.innerHTML = "";
   const matches = cityLocations.filter(item => item.state === selected).sort((a,b) => a.name.localeCompare(b.name, "de"));
@@ -551,6 +609,10 @@ function setDriveMessage(message,kind="success"){
   const el=$("driveMessage"); if(!el)return;
   el.textContent=message; el.className=`message question-message-${kind}`;
 }
+$("cityListState").onchange = () => {
+  renderCityList();
+  showStateOverviewMap($("cityListState").value);
+};
 const driveRefreshButton=$("driveRefresh");
 if(driveRefreshButton) driveRefreshButton.onclick=refreshDriveStatus;
 const driveBackupButton=$("driveBackupNow");
