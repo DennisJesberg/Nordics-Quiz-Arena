@@ -205,18 +205,15 @@ function addGermanyBoundaryLayers(map) {
       else if (geometry.type === "MultiPolygon") geometry.coordinates.forEach(polygon => polygon.forEach(visitRing));
     });
     // Landesgrenzen zuerst dezent einzeichnen.
-    const stateLayer = L.geoJSON(data, {
-      interactive:false,
-      style: { color:"#e9e5d8", weight:0.85, opacity:0.78, fillOpacity:0 }
-    }).addTo(map);
-    // Deutschland vollständig mit etwas Abstand in das Kartenfeld einpassen.
-    const germanyBounds = stateLayer.getBounds();
+    // Nur die Geometrie-Bounds verwenden; innere Bundesländergrenzen werden nicht angezeigt.
+    const germanyBounds = L.geoJSON(data).getBounds();
     if (germanyBounds.isValid()) {
-      map.fitBounds(germanyBounds, { padding:[24,24], maxZoom:6, animate:false });
+      map.fitBounds(germanyBounds, { padding:[8,8], maxZoom:7, animate:false });
       const fixedZoom = map.getZoom();
       map.setMinZoom(fixedZoom);
       map.setMaxZoom(fixedZoom);
     }
+
     // Nur Kanten, die nicht mit einem Nachbarland geteilt werden, bilden die Außengrenze.
     const outerLines = [];
     edgeCounts.forEach((count, key) => {

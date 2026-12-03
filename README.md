@@ -80,7 +80,7 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 - Die Steuerung bildet die Grundlage für die anschließende Fragenfreigabe.
 
 
-## V1.6.25 – Fragenfreigabe
+## V1.6.26 – Fragenfreigabe
 - Master kann nach Quizstart eine gespeicherte Frage auswählen und für alle Spieler freigeben.
 - Alle Spieler sehen dieselbe Frage und denselben serverseitig synchronisierten Countdown (1–20 Sekunden).
 - Countdown pausiert und läuft beim Fortsetzen weiter; nach Ablauf wird die Frage als beendet markiert.
@@ -94,17 +94,20 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 - Quizsteuerung, Fragenfreigabe, Countdown, Karten und Header bleiben unverändert.
 
 
-V1.6.25: Spieleransicht mit drei Bereichen: links Spielerlobby, mittig aktuelle Frage mit Countdown, rechts Live-Rangliste. Tablet: Rangliste darunter. Mobil: Bereiche untereinander.
+V1.6.26: Spieleransicht mit drei Bereichen: links Spielerlobby, mittig aktuelle Frage mit Countdown, rechts Live-Rangliste. Tablet: Rangliste darunter. Mobil: Bereiche untereinander.
 
 
-V1.6.25: Spieleransicht blendet den Spielcode aus. Antwortabgabe für Multiple Choice, Richtig/Falsch, Schätzfragen und Textantworten bei Bilderrätseln; Antworten werden serverseitig angenommen und nach Ablauf der Frage ausgewertet. Kartenfragen bleiben bis zur Kartenantwort-Implementierung ohne Abgabe. Punkte werden anschließend in der Live-Rangliste aktualisiert.
+V1.6.26: Spieleransicht blendet den Spielcode aus. Antwortabgabe für Multiple Choice, Richtig/Falsch, Schätzfragen und Textantworten bei Bilderrätseln; Antworten werden serverseitig angenommen und nach Ablauf der Frage ausgewertet. Kartenfragen bleiben bis zur Kartenantwort-Implementierung ohne Abgabe. Punkte werden anschließend in der Live-Rangliste aktualisiert.
 
 
-V1.6.25: Spielercode in der Spieleransicht wird ausgeblendet. Antwortauswahl per direktem Klick für Multiple Choice und Richtig/Falsch; Kartenfragen zeigen eine interaktive Leaflet-Karte mit Klick-/Touch-Auswahl. Kartenantworten werden serverseitig angenommen, Entfernung wird berechnet und die festgelegten Distanzstufen vergeben. Nach Ende der Frage wird der Zielpunkt eingeblendet. Schätzfragen und Freitextantworten bleiben über Eingabefeld plus Absenden.
-\n\nV1.6.25: Kartenfragen verwenden eine beschriftungsfreie Kartenebene (Voyager no labels). Städte-, Orts- und Straßennamen werden nicht angezeigt; die geografische Orientierung und Klick-/Touch-Auswahl bleiben erhalten.\n
+V1.6.26: Spielercode in der Spieleransicht wird ausgeblendet. Antwortauswahl per direktem Klick für Multiple Choice und Richtig/Falsch; Kartenfragen zeigen eine interaktive Leaflet-Karte mit Klick-/Touch-Auswahl. Kartenantworten werden serverseitig angenommen, Entfernung wird berechnet und die festgelegten Distanzstufen vergeben. Nach Ende der Frage wird der Zielpunkt eingeblendet. Schätzfragen und Freitextantworten bleiben über Eingabefeld plus Absenden.
+\n\nV1.6.26: Kartenfragen verwenden eine beschriftungsfreie Kartenebene (Voyager no labels). Städte-, Orts- und Straßennamen werden nicht angezeigt; die geografische Orientierung und Klick-/Touch-Auswahl bleiben erhalten.\n
 
-V1.6.25: Wechsel der Kartenkacheln auf Esri World Physical Map. Kein CARTO-API-Schlüssel erforderlich; physische Kartenebene ohne typische Straßenkarten-Ortsbeschriftungen. Tile-Zoom auf 1–8 begrenzt entsprechend dem öffentlichen Dienst. Attribution: Tiles © Esri — Sources: US National Park Service.
-\n\nV1.6.25: Kartenfragen verwenden immer dieselbe feste Deutschlandansicht (zentriert, Zoomstufe 6). Zoom-Steuerung, Mausrad-/Doppelklick-/Touch-Zoom, Tastatursteuerung und Verschieben sind deaktiviert. Standortmarkierung per Klick/Fingertipp bleibt möglich.\n
+V1.6.26: Wechsel der Kartenkacheln auf Esri World Physical Map. Kein CARTO-API-Schlüssel erforderlich; physische Kartenebene ohne typische Straßenkarten-Ortsbeschriftungen. Tile-Zoom auf 1–8 begrenzt entsprechend dem öffentlichen Dienst. Attribution: Tiles © Esri — Sources: US National Park Service.
+\n\nV1.6.26: Kartenfragen verwenden immer dieselbe feste Deutschlandansicht (zentriert, Zoomstufe 6). Zoom-Steuerung, Mausrad-/Doppelklick-/Touch-Zoom, Tastatursteuerung und Verschieben sind deaktiviert. Standortmarkierung per Klick/Fingertipp bleibt möglich.\n
 
-V1.6.25: Ergänzt eine rote, deutlich sichtbare deutsche Außengrenze und dezente Grenzen zwischen den 16 Bundesländern über ein GeoJSON-Overlay. Die feste, nicht zoombare Deutschlandkarte und die Standortauswahl bleiben unverändert. GeoJSON-Datenquelle: isellsoap/deutschlandGeoJSON (GIS-DATA; Unlicense).
-\n\nV1.6.25: Deutschlandkarte wird anhand der Bundesländer-Geometrie mit Innenabstand automatisch vollständig ins Kartenfeld eingepasst. Zoomstufe wird anschließend festgesetzt. Außengrenze dünner (2.1 px), Bundesländerlinien dezenter (0.85 px). Standortauswahl bleibt aktiv.
+V1.6.26: Ergänzt eine rote, deutlich sichtbare deutsche Außengrenze und dezente Grenzen zwischen den 16 Bundesländern über ein GeoJSON-Overlay. Die feste, nicht zoombare Deutschlandkarte und die Standortauswahl bleiben unverändert. GeoJSON-Datenquelle: isellsoap/deutschlandGeoJSON (GIS-DATA; Unlicense).
+\n\nV1.6.26: Deutschlandkarte wird anhand der Bundesländer-Geometrie mit Innenabstand automatisch vollständig ins Kartenfeld eingepasst. Zoomstufe wird anschließend festgesetzt. Außengrenze dünner (2.1 px), Bundesländerlinien dezenter (0.85 px). Standortauswahl bleibt aktiv.
+
+
+V1.6.26: Kartenansicht etwas näher herangezoomt (fitBounds maxZoom 7, Innenabstand 8 px). Bundesländer-Innengrenzen werden nicht mehr angezeigt; nur die rote deutsche Außengrenze bleibt sichtbar. Karte bleibt fest und nicht zoombar.
