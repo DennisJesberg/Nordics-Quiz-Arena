@@ -224,8 +224,11 @@ function renderCurrentQuestion(q) {
         if (!window.L || !$("playerAnswerMap")) return;
         if (!playerAnswerMap) {
           playerAnswerMap = L.map("playerAnswerMap", { zoomControl:true }).setView([region[0],region[1]],region[2]);
-          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          // Beschriftungsfreie Kartenebene: keine Städte-, Orts- oder Straßennamen.
+          L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
+            maxZoom:19,
+            subdomains:"abcd",
+            attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
           }).addTo(playerAnswerMap);
         } else {
           playerAnswerMap.setView([region[0],region[1]],region[2]);

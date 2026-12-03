@@ -80,7 +80,7 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 - Die Steuerung bildet die Grundlage für die anschließende Fragenfreigabe.
 
 
-## V1.6.20 – Fragenfreigabe
+## V1.6.21 – Fragenfreigabe
 - Master kann nach Quizstart eine gespeicherte Frage auswählen und für alle Spieler freigeben.
 - Alle Spieler sehen dieselbe Frage und denselben serverseitig synchronisierten Countdown (1–20 Sekunden).
 - Countdown pausiert und läuft beim Fortsetzen weiter; nach Ablauf wird die Frage als beendet markiert.
@@ -94,10 +94,11 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 - Quizsteuerung, Fragenfreigabe, Countdown, Karten und Header bleiben unverändert.
 
 
-V1.6.20: Spieleransicht mit drei Bereichen: links Spielerlobby, mittig aktuelle Frage mit Countdown, rechts Live-Rangliste. Tablet: Rangliste darunter. Mobil: Bereiche untereinander.
+V1.6.21: Spieleransicht mit drei Bereichen: links Spielerlobby, mittig aktuelle Frage mit Countdown, rechts Live-Rangliste. Tablet: Rangliste darunter. Mobil: Bereiche untereinander.
 
 
-V1.6.20: Spieleransicht blendet den Spielcode aus. Antwortabgabe für Multiple Choice, Richtig/Falsch, Schätzfragen und Textantworten bei Bilderrätseln; Antworten werden serverseitig angenommen und nach Ablauf der Frage ausgewertet. Kartenfragen bleiben bis zur Kartenantwort-Implementierung ohne Abgabe. Punkte werden anschließend in der Live-Rangliste aktualisiert.
+V1.6.21: Spieleransicht blendet den Spielcode aus. Antwortabgabe für Multiple Choice, Richtig/Falsch, Schätzfragen und Textantworten bei Bilderrätseln; Antworten werden serverseitig angenommen und nach Ablauf der Frage ausgewertet. Kartenfragen bleiben bis zur Kartenantwort-Implementierung ohne Abgabe. Punkte werden anschließend in der Live-Rangliste aktualisiert.
 
 
-V1.6.20: Spielercode in der Spieleransicht wird ausgeblendet. Antwortauswahl per direktem Klick für Multiple Choice und Richtig/Falsch; Kartenfragen zeigen eine interaktive Leaflet-Karte mit Klick-/Touch-Auswahl. Kartenantworten werden serverseitig angenommen, Entfernung wird berechnet und die festgelegten Distanzstufen vergeben. Nach Ende der Frage wird der Zielpunkt eingeblendet. Schätzfragen und Freitextantworten bleiben über Eingabefeld plus Absenden.
+V1.6.21: Spielercode in der Spieleransicht wird ausgeblendet. Antwortauswahl per direktem Klick für Multiple Choice und Richtig/Falsch; Kartenfragen zeigen eine interaktive Leaflet-Karte mit Klick-/Touch-Auswahl. Kartenantworten werden serverseitig angenommen, Entfernung wird berechnet und die festgelegten Distanzstufen vergeben. Nach Ende der Frage wird der Zielpunkt eingeblendet. Schätzfragen und Freitextantworten bleiben über Eingabefeld plus Absenden.
+\n\nV1.6.21: Kartenfragen verwenden eine beschriftungsfreie Kartenebene (Voyager no labels). Städte-, Orts- und Straßennamen werden nicht angezeigt; die geografische Orientierung und Klick-/Touch-Auswahl bleiben erhalten.\n
