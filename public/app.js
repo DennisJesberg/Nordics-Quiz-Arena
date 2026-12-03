@@ -224,11 +224,11 @@ function renderCurrentQuestion(q) {
         if (!window.L || !$("playerAnswerMap")) return;
         if (!playerAnswerMap) {
           playerAnswerMap = L.map("playerAnswerMap", { zoomControl:true }).setView([region[0],region[1]],region[2]);
-          // Beschriftungsfreie Kartenebene: keine Städte-, Orts- oder Straßennamen.
-          L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
-            maxZoom:19,
-            subdomains:"abcd",
-            attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          // Öffentliche physische Kartenebene ohne Ortsbeschriftungen und ohne API-Schlüssel.
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}", {
+            minZoom:1,
+            maxZoom:8,
+            attribution:'Tiles &copy; Esri — Sources: US National Park Service'
           }).addTo(playerAnswerMap);
         } else {
           playerAnswerMap.setView([region[0],region[1]],region[2]);
