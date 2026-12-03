@@ -120,7 +120,13 @@
               <label>Fragetyp<select id="questionType"><option value="multiple_choice">Multiple Choice</option><option value="picture">Bilderrätsel</option><option value="map">Städte auf Karte markieren</option><option value="estimate">Schätzfrage</option><option value="true_false">Richtig oder falsch</option></select></label>
               <label>Kategorie<select id="questionCategory"></select></label>
               <div id="questionOptionsWrap"><label>Antwortmöglichkeiten (eine pro Zeile)<textarea id="questionOptions" rows="4" placeholder="Antwort 1&#10;Antwort 2&#10;Antwort 3&#10;Antwort 4"></textarea></label></div>
-              <label>Richtige Antwort<input id="questionAnswer" required placeholder="Richtige Antwort"></label>
+              <div id="mapTargetWrap" class="map-target-wrap hidden">
+                <p class="form-help">Wähle ein gespeichertes Ziel aus der Städteverwaltung. Name und Koordinaten werden automatisch übernommen.</p>
+                <label>Bundesland<select id="mapTargetState"><option value="">Bundesland auswählen …</option></select></label>
+                <label>Zielstadt / Gemeinde<select id="mapTargetCity" disabled><option value="">Zuerst Bundesland auswählen …</option></select></label>
+                <p id="mapTargetInfo" class="form-help" aria-live="polite"></p>
+              </div>
+              <label id="questionAnswerWrap">Richtige Antwort<input id="questionAnswer" required placeholder="Richtige Antwort"></label>
               <div class="question-form-actions"><button class="primary" type="submit">Frage speichern</button><button id="cancelQuestionEdit" class="secondary" type="button">Zurücksetzen</button></div><p id="questionMessage" class="message" aria-live="polite"></p>
             </form></section>
           </div>
@@ -131,7 +137,7 @@
 
         <section id="citiesView" class="cities-view hidden">
           <div class="questions-heading">
-            <div><div class="eyebrow">MASTERBEREICH · V1.6.13</div><h2>Städte & Gemeinden</h2><p>Orte den 16 Bundesländern zuordnen und ihre Position direkt auf der Karte festlegen.</p></div>
+            <div><div class="eyebrow">MASTERBEREICH · V1.6.14</div><h2>Städte & Gemeinden</h2><p>Orte den 16 Bundesländern zuordnen und ihre Position direkt auf der Karte festlegen.</p></div>
           </div>
           <section class="question-panel state-overview-panel">
             <div class="state-overview-heading">

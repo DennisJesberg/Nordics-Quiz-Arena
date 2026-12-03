@@ -205,7 +205,7 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 @media(max-width:680px){#cityMap{height:320px}.city-search-row{flex-direction:column;align-items:stretch}.city-search-row button{min-height:44px}.city-item{align-items:flex-start}.city-item-actions{flex-direction:column}.city-item-actions button{min-width:76px;min-height:40px}.cities-view .question-panel{padding:14px}}
 
 
-/* V1.6.13 – Bundesländerübersicht */
+/* V1.6.14 – Bundesländerübersicht */
 .state-overview-panel { margin: 0 0 1.25rem; }
 .state-overview-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
 .state-overview-heading h3 { margin:0 0 .25rem; }
@@ -225,7 +225,13 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
   .state-overview-table th,.state-overview-table td { padding:.6rem .45rem; }
 }
 
-/* V1.6.13 – interaktive Bundesländerkarten */
+/* V1.6.14 – interaktive Bundesländerkarten */
 .state-map-panel { margin: 0 0 1.25rem; }
 #stateOverviewMap { width:100%; height:380px; border:1px solid #44444e; border-radius:10px; overflow:hidden; background:#17171c; z-index:1; }
 @media(max-width:680px){ #stateOverviewMap { height:300px; } }
+
+/* V1.6.14 – gespeicherte Städte als Ziele für Kartenfragen */
+.map-target-wrap { display:grid; gap:10px; padding:14px; margin:10px 0; border:1px solid #454550; border-radius:12px; background:rgba(255,255,255,.025); }
+.map-target-wrap .form-help { margin:0; color:var(--muted,#aaa); font-size:.9rem; }
+.map-target-wrap select { width:100%; }
+.question-target-meta { display:block; margin-top:5px; color:var(--muted,#aaa); font-size:.85rem; }

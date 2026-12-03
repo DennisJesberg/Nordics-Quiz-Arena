@@ -259,32 +259,54 @@ app.post("/api/master/categories", requireMaster, (req, res) => {
   if (store.categories.some(x => x.toLocaleLowerCase("de-DE") === name.toLocaleLowerCase("de-DE"))) return res.status(409).json({ error: "Diese Kategorie gibt es bereits." });
   store.categories.push(name); writeQuestionStore(store); res.json(store);
 });
-app.post("/api/master/questions", requireMaster, (req, res) => {
+app.post("/api/master/questions", requireMaster, async (req, res) => {
   const b = req.body || {};
   const text = String(b.text || "").trim();
   const type = String(b.type || "");
   const allowed = ["multiple_choice", "picture", "map", "estimate", "true_false"];
   if (text.length < 5 || text.length > 500) return res.status(400).json({ error: "Die Frage muss 5 bis 500 Zeichen lang sein." });
   if (!allowed.includes(type)) return res.status(400).json({ error: "Ungültiger Fragetyp." });
-  const store = readQuestionStore();
+  let store = readQuestionStore();
+  store = await loadCloudStoreIfLocalQuestionsMissing(store);
   const category = String(b.category || "Allgemeinwissen").trim();
   if (!store.categories.includes(category)) return res.status(400).json({ error: "Bitte eine vorhandene Kategorie auswählen." });
   const options = Array.isArray(b.options) ? b.options.map(x => String(x).trim()).filter(Boolean).slice(0,4) : [];
   if (type === "multiple_choice" && options.length < 2) return res.status(400).json({ error: "Multiple Choice benötigt mindestens zwei Antwortmöglichkeiten." });
-  const answer = String(b.answer || "").trim();
-  if (!answer) return res.status(400).json({ error: "Bitte die richtige Antwort eintragen." });
-  const question = { id: crypto.randomUUID(), text, type, category, options, answer, createdAt: new Date().toISOString() };
+  let answer = String(b.answer || "").trim();
+  let target = null;
+  if (type === "map") {
+    target = (store.locations || []).find(item => item.id === String(b.targetLocationId || ""));
+    if (!target) return res.status(400).json({ error: "Bitte einen gespeicherten Zielort auswählen." });
+    answer = target.name;
+  } else if (!answer) return res.status(400).json({ error: "Bitte die richtige Antwort eintragen." });
+  const question = {
+    id: crypto.randomUUID(), text, type, category, options, answer,
+    ...(target ? { targetLocationId: target.id, targetLocationName: target.name, targetState: target.state, targetLat: target.lat, targetLng: target.lng } : {}),
+    createdAt: new Date().toISOString()
+  };
   store.questions.unshift(question); writeQuestionStore(store); res.status(201).json({ question, store });
 });
-app.put("/api/master/questions/:id", requireMaster, (req, res) => {
-  const store = readQuestionStore(); const q = store.questions.find(x => x.id === req.params.id);
+app.put("/api/master/questions/:id", requireMaster, async (req, res) => {
+  let store = readQuestionStore();
+  store = await loadCloudStoreIfLocalQuestionsMissing(store);
+  const q = store.questions.find(x => x.id === req.params.id);
   if (!q) return res.status(404).json({ error: "Frage nicht gefunden." });
   const b = req.body || {}; const text = String(b.text || "").trim(); const type = String(b.type || "");
   if (text.length < 5 || text.length > 500 || !["multiple_choice","picture","map","estimate","true_false"].includes(type)) return res.status(400).json({ error: "Bitte Frage und Fragetyp prüfen." });
   const category = String(b.category || "").trim(); if (!store.categories.includes(category)) return res.status(400).json({ error: "Kategorie nicht gefunden." });
   const options = Array.isArray(b.options) ? b.options.map(x=>String(x).trim()).filter(Boolean).slice(0,4) : [];
-  const answer = String(b.answer || "").trim(); if (!answer || (type === "multiple_choice" && options.length < 2)) return res.status(400).json({ error: "Antwortangaben sind unvollständig." });
-  Object.assign(q,{text,type,category,options,answer,updatedAt:new Date().toISOString()}); writeQuestionStore(store); res.json({store});
+  if (type === "multiple_choice" && options.length < 2) return res.status(400).json({ error: "Multiple Choice benötigt mindestens zwei Antwortmöglichkeiten." });
+  let answer = String(b.answer || "").trim();
+  let target = null;
+  if (type === "map") {
+    target = (store.locations || []).find(item => item.id === String(b.targetLocationId || ""));
+    if (!target) return res.status(400).json({ error: "Bitte einen gespeicherten Zielort auswählen." });
+    answer = target.name;
+  } else if (!answer) return res.status(400).json({ error: "Antwortangaben sind unvollständig." });
+  Object.assign(q,{text,type,category,options,answer,updatedAt:new Date().toISOString()});
+  delete q.targetLocationId; delete q.targetLocationName; delete q.targetState; delete q.targetLat; delete q.targetLng;
+  if (target) Object.assign(q,{targetLocationId:target.id,targetLocationName:target.name,targetState:target.state,targetLat:target.lat,targetLng:target.lng});
+  writeQuestionStore(store); res.json({store});
 });
 app.delete("/api/master/questions/:id", requireMaster, (req, res) => {
   const store = readQuestionStore(); const before = store.questions.length;

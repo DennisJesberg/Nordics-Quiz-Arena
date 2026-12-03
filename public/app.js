@@ -316,6 +316,55 @@ function setQuestionMessage(message, kind="") {
   const el=$("questionMessage"); if (!el) return;
   el.textContent=message; el.className="message"+(kind?` question-message-${kind}`:"");
 }
+let questionTargetLocations = [];
+async function loadQuestionTargetLocations() {
+  const stateSelect = $("mapTargetState");
+  const citySelect = $("mapTargetCity");
+  if (!stateSelect || !citySelect) return;
+  try {
+    const data = await questionApi("/api/master/locations");
+    questionTargetLocations = Array.isArray(data.locations) ? data.locations : [];
+    const previousState = stateSelect.value;
+    stateSelect.innerHTML = '<option value="">Bundesland auswählen …</option>';
+    cityStates.forEach(state => {
+      const option = document.createElement("option");
+      option.value = state;
+      option.textContent = state;
+      stateSelect.append(option);
+    });
+    if (cityStates.includes(previousState)) stateSelect.value = previousState;
+    renderMapTargetCities();
+  } catch (error) {
+    questionTargetLocations = [];
+    citySelect.innerHTML = '<option value="">Ortsliste konnte nicht geladen werden</option>';
+    citySelect.disabled = true;
+    $("mapTargetInfo").textContent = error.message;
+  }
+}
+function renderMapTargetCities(selectedId = "") {
+  const state = $("mapTargetState").value;
+  const city = $("mapTargetCity");
+  const matches = questionTargetLocations.filter(item => item.state === state);
+  city.innerHTML = '<option value="">Zielort auswählen …</option>';
+  matches.forEach(item => {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = item.name;
+    city.append(option);
+  });
+  city.disabled = matches.length === 0;
+  if (selectedId && matches.some(item => item.id === selectedId)) city.value = selectedId;
+  $("mapTargetInfo").textContent = state
+    ? (matches.length ? `${matches.length} gespeicherte Orte in ${state}.` : `Für ${state} sind noch keine Orte gespeichert.`)
+    : "Wähle zuerst ein Bundesland.";
+}
+function syncQuestionTypeFields() {
+  const isMap = $("questionType").value === "map";
+  $("questionOptionsWrap").classList.toggle("hidden", $("questionType").value !== "multiple_choice");
+  $("mapTargetWrap").classList.toggle("hidden", !isMap);
+  $("questionAnswerWrap").classList.toggle("hidden", isMap);
+  $("questionAnswer").required = !isMap;
+}
 function renderQuestionStore() {
   const cat=$("questionCategory"), filter=$("questionCategoryFilter");
   const selected=cat.value, filterSelected=filter.value;
@@ -330,21 +379,22 @@ function renderQuestionStore() {
   const matches=questionStore.questions.filter(q=>(!category||q.category===category)&&(!term||(q.text+" "+q.category).toLocaleLowerCase("de-DE").includes(term)));
   if(!matches.length){const p=document.createElement("p");p.className="empty-state";p.textContent="Noch keine passenden Fragen gespeichert.";list.append(p);return;}
   const labels={multiple_choice:"Multiple Choice",picture:"Bilderrätsel",map:"Städte auf Karte",estimate:"Schätzfrage",true_false:"Richtig oder falsch"};
-  matches.forEach(q=>{const card=document.createElement("article");card.className="question-item";const title=document.createElement("strong");title.textContent=q.text;const meta=document.createElement("div");meta.className="question-meta";meta.textContent=`${q.category} · ${labels[q.type]||q.type}`;const actions=document.createElement("div");actions.className="question-item-actions";const edit=document.createElement("button");edit.textContent="Bearbeiten";edit.onclick=()=>editQuestion(q);const del=document.createElement("button");del.textContent="Löschen";del.className="delete-question";del.onclick=()=>deleteQuestion(q);actions.append(edit,del);card.append(title,meta,actions);list.append(card);});
+  matches.forEach(q=>{const card=document.createElement("article");card.className="question-item";const title=document.createElement("strong");title.textContent=q.text;const meta=document.createElement("div");meta.className="question-meta";meta.textContent=`${q.category} · ${labels[q.type]||q.type}`;if(q.type==="map"&&q.targetLocationName){const target=document.createElement("small");target.className="question-target-meta";target.textContent=`Ziel: ${q.targetLocationName} · ${q.targetState||""}`;meta.append(document.createElement("br"),target);}const actions=document.createElement("div");actions.className="question-item-actions";const edit=document.createElement("button");edit.textContent="Bearbeiten";edit.onclick=()=>editQuestion(q);const del=document.createElement("button");del.textContent="Löschen";del.className="delete-question";del.onclick=()=>deleteQuestion(q);actions.append(edit,del);card.append(title,meta,actions);list.append(card);});
 }
-async function loadQuestionStore(){try{questionStore=await questionApi("/api/master/questions");renderQuestionStore();}catch(e){setQuestionMessage(e.message,"error");}}
-function resetQuestionForm(){$("questionForm").reset();$("editingQuestionId").value="";$("questionFormTitle").textContent="Neue Frage anlegen";$("questionOptionsWrap").classList.remove("hidden");setQuestionMessage("");}
-function editQuestion(q){$("editingQuestionId").value=q.id;$("questionText").value=q.text;$("questionType").value=q.type;$("questionCategory").value=q.category;$("questionOptions").value=(q.options||[]).join("\n");$("questionAnswer").value=q.answer;$("questionFormTitle").textContent="Frage bearbeiten";$("questionForm").scrollIntoView({behavior:"smooth",block:"start"});}
+async function loadQuestionStore(){try{questionStore=await questionApi("/api/master/questions");await loadQuestionTargetLocations();renderQuestionStore();syncQuestionTypeFields();}catch(e){setQuestionMessage(e.message,"error");}}
+function resetQuestionForm(){$("questionForm").reset();$("editingQuestionId").value="";$("questionFormTitle").textContent="Neue Frage anlegen";renderMapTargetCities();syncQuestionTypeFields();setQuestionMessage("");}
+async function editQuestion(q){$("editingQuestionId").value=q.id;$("questionText").value=q.text;$("questionType").value=q.type;$("questionCategory").value=q.category;$("questionOptions").value=(q.options||[]).join("\\n");$("questionAnswer").value=q.answer||"";syncQuestionTypeFields();if(q.type==="map"){await loadQuestionTargetLocations();$("mapTargetState").value=q.targetState||"";renderMapTargetCities(q.targetLocationId||"");}$("questionFormTitle").textContent="Frage bearbeiten";$("questionForm").scrollIntoView({behavior:"smooth",block:"start"});}
 async function deleteQuestion(q){if(!confirm(`Frage wirklich löschen?\n\n${q.text}`))return;try{questionStore=await questionApi(`/api/master/questions/${encodeURIComponent(q.id)}`,{method:"DELETE"});renderQuestionStore();}catch(e){alert(e.message);}}
 $("newQuestion").onclick=resetQuestionForm;$("cancelQuestionEdit").onclick=resetQuestionForm;
 $("questionSearch").oninput=renderQuestionStore;$("questionCategoryFilter").onchange=renderQuestionStore;
-$("questionType").onchange=()=>{$("questionOptionsWrap").classList.toggle("hidden",$("questionType").value!=="multiple_choice");};
-$("questionForm").onsubmit=async event=>{event.preventDefault();const id=$("editingQuestionId").value;const payload={text:$("questionText").value,type:$("questionType").value,category:$("questionCategory").value,options:$("questionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),answer:$("questionAnswer").value};try{const result=await questionApi(id?`/api/master/questions/${encodeURIComponent(id)}`:"/api/master/questions",{method:id?"PUT":"POST",body:JSON.stringify(payload)});questionStore=result.store;renderQuestionStore();resetQuestionForm();setQuestionMessage("Frage wurde gespeichert.","success");}catch(e){setQuestionMessage(e.message,"error");}};
+$("questionType").onchange=()=>{syncQuestionTypeFields();if($("questionType").value==="map")loadQuestionTargetLocations();};
+$("mapTargetState").onchange=()=>renderMapTargetCities();
+$("questionForm").onsubmit=async event=>{event.preventDefault();const id=$("editingQuestionId").value;const type=$("questionType").value;const payload={text:$("questionText").value,type,category:$("questionCategory").value,options:$("questionOptions").value.split("\\n").map(x=>x.trim()).filter(Boolean),answer:type==="map"?"":$("questionAnswer").value,targetLocationId:type==="map"?$("mapTargetCity").value:""};try{const result=await questionApi(id?`/api/master/questions/${encodeURIComponent(id)}`:"/api/master/questions",{method:id?"PUT":"POST",body:JSON.stringify(payload)});questionStore=result.store;renderQuestionStore();resetQuestionForm();setQuestionMessage("Frage wurde gespeichert.","success");}catch(e){setQuestionMessage(e.message,"error");}};
 $("categoryForm").onsubmit=async event=>{event.preventDefault();try{questionStore=await questionApi("/api/master/categories",{method:"POST",body:JSON.stringify({name:$("newCategoryName").value})});$("newCategoryName").value="";renderQuestionStore();}catch(e){alert(e.message);}};
 
 
 
-// Städteverwaltung – V1.6.13
+// Städteverwaltung – V1.6.14
 const cityStates = [
   "Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg",
   "Hessen", "Mecklenburg-Vorpommern", "Niedersachsen", "Nordrhein-Westfalen",
