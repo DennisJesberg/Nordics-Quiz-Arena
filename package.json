@@ -1,8 +1,8 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.16",
+  "version": "1.6.17",
   "private": true,
-  "description": "Nordic Quiz Arena – manuelle Fragenfreigabe mit synchronisiertem Countdown",
+  "description": "Nordic Quiz Arena – Spieleransicht mit Frage rechts neben der Spielerlobby",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

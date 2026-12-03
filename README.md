@@ -85,3 +85,10 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 - Alle Spieler sehen dieselbe Frage und denselben serverseitig synchronisierten Countdown (1–20 Sekunden).
 - Countdown pausiert und läuft beim Fortsetzen weiter; nach Ablauf wird die Frage als beendet markiert.
 - Die Antwortabgabe und automatische Auswertung sind noch nicht Bestandteil dieser Version.
+
+
+## V1.6.17 – Spieleransicht: Fragenkarte neben der Lobby
+- Die aktuelle Quizfrage wird auf Desktop und breiteren Tablet-Ansichten direkt rechts neben der Spielerlobby angezeigt.
+- Die Frage belegt nicht länger eine komplette Zeile unterhalb der Lobby.
+- Auf schmalen Mobilgeräten bleibt die einspaltige Ansicht erhalten; die Frage erscheint unter der Spielerlobby.
+- Quizsteuerung, Fragenfreigabe, Countdown, Karten und Header bleiben unverändert.
