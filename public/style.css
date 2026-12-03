@@ -253,3 +253,26 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 
 /* V1.6.17 – Spieleransicht: Frage direkt rechts neben der Lobby */
 @media (min-width:701px){.player-question-card{grid-column:auto;min-height:520px}.lobby-grid{align-items:stretch}}
+
+/* V1.6.18 – Spieleransicht mit drei klaren Spalten */
+@media (min-width:1101px) {
+  #playerLobby .lobby-grid {display:grid !important;grid-template-columns:minmax(230px,.82fr) minmax(500px,1.75fr) minmax(280px,1fr) !important;grid-template-areas:"players question ranking" !important;align-items:stretch;gap:16px}
+  #playerLobby .players-card {grid-area:players;min-width:0}
+  #playerLobby .player-question-card {grid-area:question;min-width:0;grid-column:auto !important;min-height:520px}
+  #playerLobby .ranking-card {grid-area:ranking;min-width:0;grid-column:auto !important;min-height:520px}
+  #playerLobby .waiting-card {display:none !important}
+}
+@media (min-width:701px) and (max-width:1100px) {
+  #playerLobby .lobby-grid {display:grid !important;grid-template-columns:minmax(210px,.8fr) minmax(0,1.6fr) !important;grid-template-areas:"players question" "ranking ranking" !important;gap:14px}
+  #playerLobby .players-card {grid-area:players}
+  #playerLobby .player-question-card {grid-area:question;grid-column:auto !important}
+  #playerLobby .ranking-card {grid-area:ranking;grid-column:auto !important;min-height:260px}
+  #playerLobby .waiting-card {display:none !important}
+}
+@media (max-width:700px) {
+  #playerLobby .lobby-grid {display:grid !important;grid-template-columns:minmax(0,1fr) !important;grid-template-areas:"players" "question" "ranking" !important}
+  #playerLobby .players-card {grid-area:players}
+  #playerLobby .player-question-card {grid-area:question;grid-column:auto !important}
+  #playerLobby .ranking-card {grid-area:ranking;grid-column:auto !important;min-height:260px}
+  #playerLobby .waiting-card {display:none !important}
+}
