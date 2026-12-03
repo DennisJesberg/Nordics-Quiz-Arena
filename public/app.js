@@ -166,13 +166,16 @@ async function loadReleaseQuestionChoices() {
   }
 }
 let selectedPlayerAnswer = "";
+let playerAnswerMap = null;
+let playerAnswerMarker = null;
+let playerMapAnswered = false;
 function renderCurrentQuestion(q) {
   if (questionTimerInterval) clearInterval(questionTimerInterval);
   const panel = $("playerQuestionPanel");
   if (!q) { panel?.classList.add("hidden"); return; }
   panel?.classList.remove("hidden");
   selectedPlayerAnswer = "";
-  const alreadyAnswered = Boolean(latestRoom?.players?.find(player => player.name === currentPlayerName)?.answered);
+  playerMapAnswered = false;
   $("playerQuestionCategory").textContent = `${q.category || "Allgemein"} · ${({multiple_choice:"Multiple Choice",picture:"Bilderrätsel",map:"Städte auf Karte markieren",estimate:"Schätzfrage",true_false:"Richtig oder falsch"})[q.type] || "Quizfrage"}`;
   $("playerQuestionText").textContent = q.text;
   const options = $("playerQuestionOptions");
@@ -180,43 +183,16 @@ function renderCurrentQuestion(q) {
   const controls = $("playerAnswerControls");
   const input = $("playerAnswerInput");
   const submit = $("submitPlayerAnswer");
+  const mapWrap = $("playerMapAnswerWrap");
   input.value = "";
-  const canAnswer = q.status === "active" && q.type !== "map" && !alreadyAnswered;
-  controls.classList.toggle("hidden", !canAnswer);
+  input.disabled = false;
+  const alreadyAnswered = Boolean(latestRoom?.players?.find(player => player.name === currentPlayerName)?.answered);
+  const canAnswer = q.status === "active" && !alreadyAnswered;
+  mapWrap.classList.toggle("hidden", q.type !== "map");
+  controls.classList.toggle("hidden", !canAnswer || q.type === "map");
   input.classList.add("hidden");
-  if (q.type === "estimate" || (q.type === "picture" && !(q.options || []).length)) {
-    input.classList.remove("hidden");
-    input.type = q.type === "estimate" ? "number" : "text";
-    input.step = q.type === "estimate" ? "any" : "1";
-    input.placeholder = q.type === "estimate" ? "Zahl eingeben …" : "Deine Antwort …";
-  } else {
-    const choices = q.type === "true_false" && !(q.options || []).length ? ["Richtig", "Falsch"] : (q.options || []);
-    choices.forEach((value, index) => {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.className = "player-question-option answer-choice";
-      item.textContent = `${String.fromCharCode(65 + index)} · ${value}`;
-      item.disabled = !canAnswer;
-      item.onclick = () => {
-        selectedPlayerAnswer = value;
-        options.querySelectorAll(".answer-choice").forEach(button => button.classList.toggle("selected", button === item));
-      };
-      options.append(item);
-    });
-  }
-  if (q.type === "map") {
-    $("playerQuestionState").textContent = "Die Kartenantwort wird in einem späteren Schritt freigeschaltet.";
-  }
-  submit.disabled = !canAnswer;
-  submit.textContent = alreadyAnswered ? "Antwort abgegeben" : "Antwort absenden";
-  if (alreadyAnswered) {
-    options.querySelectorAll("button").forEach(button => button.disabled = true);
-    input.disabled = true;
-    $("playerQuestionState").textContent = "Deine Antwort wurde abgegeben. Warte auf die Auswertung.";
-  }
-  submit.onclick = () => {
-    const answer = input.classList.contains("hidden") ? selectedPlayerAnswer : input.value.trim();
-    if (!answer) { $("playerQuestionState").textContent = "Bitte wähle eine Antwort oder gib eine Zahl ein."; return; }
+
+  const sendAnswer = (answer, successText = "Deine Antwort wurde abgegeben. Warte auf die Auswertung.") => {
     submit.disabled = true;
     socket.emit("player:submit-answer", { code, answer }, result => {
       if (result?.error) {
@@ -224,27 +200,113 @@ function renderCurrentQuestion(q) {
         $("playerQuestionState").textContent = result.error;
         return;
       }
-      $("playerQuestionState").textContent = "Deine Antwort wurde abgegeben. Warte auf die Auswertung.";
+      $("playerQuestionState").textContent = successText;
+      $("playerMapAnswerStatus").textContent = q.type === "map" ? "Standort wurde registriert." : $("playerMapAnswerStatus").textContent;
       options.querySelectorAll("button").forEach(button => button.disabled = true);
       input.disabled = true;
+      if (playerAnswerMap) playerAnswerMap.dragging.disable();
     });
   };
+
+  if (q.type === "map") {
+    controls.classList.add("hidden");
+    mapWrap.classList.remove("hidden");
+    $("playerMapAnswerStatus").textContent = q.revealedTarget ? `Lösung: ${q.revealedTarget.name || "Zielort"} – die richtige Position ist markiert.` : alreadyAnswered ? "Dein Standort wurde registriert." : "Noch kein Standort ausgewählt.";
+    if (canAnswer) {
+      const centers = {
+        "Baden-Württemberg":[48.55,9.0,7],"Bayern":[48.9,11.4,7],"Berlin":[52.52,13.405,10],"Brandenburg":[52.4,13.2,7],
+        "Bremen":[53.08,8.8,10],"Hamburg":[53.55,9.99,10],"Hessen":[50.65,9.0,8],"Mecklenburg-Vorpommern":[53.7,12.5,7],
+        "Niedersachsen":[52.8,9.4,7],"Nordrhein-Westfalen":[51.45,7.5,7],"Rheinland-Pfalz":[49.9,7.3,7],"Saarland":[49.4,7.0,9],
+        "Sachsen":[51.0,13.4,8],"Sachsen-Anhalt":[51.9,11.7,8],"Schleswig-Holstein":[54.2,9.8,7],"Thüringen":[50.9,11.0,8]
+      };
+      const region = centers[q.targetState] || [51.1,10.4,6];
+      setTimeout(() => {
+        if (!window.L || !$("playerAnswerMap")) return;
+        if (!playerAnswerMap) {
+          playerAnswerMap = L.map("playerAnswerMap", { zoomControl:true }).setView([region[0],region[1]],region[2]);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          }).addTo(playerAnswerMap);
+        } else {
+          playerAnswerMap.setView([region[0],region[1]],region[2]);
+          if (playerAnswerMarker) { playerAnswerMap.removeLayer(playerAnswerMarker); playerAnswerMarker=null; }
+          playerAnswerMap.dragging.enable();
+        }
+        playerAnswerMap.off("click");
+        if (canAnswer && q.status === "active") {
+          playerAnswerMap.on("click", event => {
+            if (playerMapAnswered) return;
+            if (playerAnswerMarker) playerAnswerMap.removeLayer(playerAnswerMarker);
+            playerAnswerMarker = L.marker(event.latlng).addTo(playerAnswerMap);
+            $("playerMapAnswerStatus").textContent = "Standort ausgewählt – Antwort wird registriert …";
+            playerMapAnswered = true;
+            sendAnswer({lat:event.latlng.lat,lng:event.latlng.lng});
+          });
+        }
+        if (q.revealedTarget && Number.isFinite(Number(q.revealedTarget.lat)) && Number.isFinite(Number(q.revealedTarget.lng))) {
+          if (playerAnswerMarker) playerAnswerMap.removeLayer(playerAnswerMarker);
+          playerAnswerMarker = L.marker([Number(q.revealedTarget.lat), Number(q.revealedTarget.lng)]).addTo(playerAnswerMap)
+            .bindPopup(`Richtiger Standort: ${q.revealedTarget.name || "Lösung"}`).openPopup();
+          playerMapAnswered = true;
+          playerAnswerMap.dragging.disable();
+        } else if (q.status !== "active" || alreadyAnswered) {
+          playerAnswerMap.dragging.disable();
+        }
+        playerAnswerMap.invalidateSize();
+      }, 120);
+    }
+  } else {
+    mapWrap.classList.add("hidden");
+    const isTextEntry = q.type === "estimate" || (q.type === "picture" && !(q.options || []).length);
+    if (isTextEntry) {
+      input.classList.remove("hidden");
+      input.type = q.type === "estimate" ? "number" : "text";
+      input.step = q.type === "estimate" ? "any" : "1";
+      input.placeholder = q.type === "estimate" ? "Zahl eingeben …" : "Deine Antwort …";
+      submit.disabled = !canAnswer;
+    } else {
+      const choices = q.type === "true_false" && !(q.options || []).length ? ["Richtig", "Falsch"] : (q.options || []);
+      choices.forEach((value, index) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "player-question-option answer-choice";
+        item.textContent = `${String.fromCharCode(65 + index)} · ${value}`;
+        item.disabled = !canAnswer;
+        item.onclick = () => {
+          if (alreadyAnswered) return;
+          selectedPlayerAnswer = value;
+          options.querySelectorAll(".answer-choice").forEach(button => button.classList.toggle("selected", button === item));
+          options.querySelectorAll("button").forEach(button => button.disabled = true);
+          sendAnswer(value);
+        };
+        options.append(item);
+      });
+      submit.classList.add("hidden");
+    }
+    submit.onclick = () => {
+      const answer = input.classList.contains("hidden") ? selectedPlayerAnswer : input.value.trim();
+      if (!answer) { $("playerQuestionState").textContent = "Bitte gib zuerst deine Antwort ein."; return; }
+      sendAnswer(answer);
+    };
+  }
+  if (alreadyAnswered) {
+    controls.classList.add("hidden");
+    mapWrap.classList.add("hidden");
+    options.querySelectorAll("button").forEach(button => button.disabled = true);
+    input.disabled = true;
+    $("playerQuestionState").textContent = "Deine Antwort wurde abgegeben. Warte auf die Auswertung.";
+  }
   if (q.status !== "active") {
     controls.classList.add("hidden");
+    if (q.type !== "map") mapWrap.classList.add("hidden");
     input.disabled = true;
-  } else {
-    input.disabled = alreadyAnswered;
   }
   const updateTimer = () => {
     const remaining = q.status === "active" && q.endsAt ? Math.max(0, Math.ceil((q.endsAt - Date.now()) / 1000)) : q.status === "time_up" ? 0 : q.remainingMs != null ? Math.ceil(q.remainingMs / 1000) : 0;
     $("questionTimer").textContent = String(remaining);
-    if (q.status === "active" && !alreadyAnswered && $("playerQuestionState").textContent !== "Deine Antwort wurde abgegeben. Warte auf die Auswertung.") {
-      $("playerQuestionState").textContent = "Frage läuft – Antwortzeit";
-    } else if (q.status === "time_up") {
-      $("playerQuestionState").textContent = "Die Antwortzeit ist abgelaufen.";
-    } else if (q.status !== "active" && q.type !== "map") {
-      $("playerQuestionState").textContent = "Frage pausiert oder beendet.";
-    }
+    if (q.status === "time_up") $("playerQuestionState").textContent = "Die Antwortzeit ist abgelaufen.";
+    else if (q.status !== "active") $("playerQuestionState").textContent = "Frage pausiert oder beendet.";
+    else if (!alreadyAnswered && $("playerQuestionState").textContent !== "Deine Antwort wurde abgegeben. Warte auf die Auswertung.") $("playerQuestionState").textContent = "Frage läuft – Antwortzeit";
   };
   updateTimer();
   if (q.status === "active") questionTimerInterval = setInterval(updateTimer, 250);

@@ -59,8 +59,27 @@ function normalizeName(name) {
 function normalizeQuizAnswer(value) {
   return String(value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("de-DE");
 }
+
+function distanceKm(lat1, lon1, lat2, lon2) {
+  const rad = value => value * Math.PI / 180;
+  const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 function scoreSubmittedAnswer(question, submitted, pointsPerQuestion = 100) {
   const maxPoints = Math.max(1, Number(pointsPerQuestion) || 100);
+  if (question.type === "map") {
+    const lat = Number(submitted?.lat), lng = Number(submitted?.lng);
+    const targetLat = Number(question.targetLat), targetLng = Number(question.targetLng);
+    if (![lat, lng, targetLat, targetLng].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return 0;
+    const distance = distanceKm(lat, lng, targetLat, targetLng);
+    if (distance <= 50) return 100;
+    if (distance <= 100) return 75;
+    if (distance <= 200) return 50;
+    if (distance <= 300) return 25;
+    if (distance <= 400) return 15;
+    return 0;
+  }
   if (question.type === "estimate") {
     const guess = Number(String(submitted).replace(",", "."));
     const target = Number(String(question.answer).replace(",", "."));
@@ -76,7 +95,7 @@ function scoreSubmittedAnswer(question, submitted, pointsPerQuestion = 100) {
 }
 function publicQuestion(q) {
   if (!q) return null;
-  return { id: q.id, text: q.text, type: q.type, category: q.category, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status };
+  return { id: q.id, text: q.text, type: q.type, category: q.category, targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && q.type === "map" ? { revealedTarget: { lat: q.targetLat, lng: q.targetLng, name: q.targetLocationName } } : {}) };
 }
 function stopQuestionTimer(room) {
   if (room.questionTimer) clearTimeout(room.questionTimer);
@@ -96,6 +115,7 @@ function scheduleQuestionTimer(room) {
         const points = scoreSubmittedAnswer(q, player.submittedAnswer, 100);
         player.points = (Number(player.points) || 0) + points;
         player.lastQuestionPoints = points;
+        if (q.type === "map") player.lastQuestionDistanceKm = Math.round(distanceKm(Number(player.submittedAnswer.lat), Number(player.submittedAnswer.lng), Number(q.targetLat), Number(q.targetLng)));
       } else {
         player.lastQuestionPoints = 0;
       }
@@ -117,7 +137,8 @@ function roomView(room) {
       connected: player.connected,
       points: Number.isFinite(Number(player.points)) ? Number(player.points) : 0,
       answered: Boolean(player.answerSubmitted && player.answerQuestionId === room.currentQuestion?.id),
-      lastQuestionPoints: Number(player.lastQuestionPoints) || 0
+      lastQuestionPoints: Number(player.lastQuestionPoints) || 0,
+      lastQuestionDistanceKm: Number.isFinite(Number(player.lastQuestionDistanceKm)) ? Number(player.lastQuestionDistanceKm) : null
     }))
   };
 }
@@ -524,8 +545,15 @@ io.on("connection", socket => {
     if (!player || player.socketId !== socket.id) return callback({ error: "Spielersitzung nicht gefunden." });
     if (room.quiz?.status !== "running" || !q || q.status !== "active" || !q.endsAt || q.endsAt <= Date.now()) return callback({ error: "Die Antwortzeit ist bereits abgelaufen." });
     if (player.answerSubmitted && player.answerQuestionId === q.id) return callback({ error: "Du hast bereits geantwortet." });
-    const cleanAnswer = String(answer ?? "").trim();
-    if (!cleanAnswer || cleanAnswer.length > 200) return callback({ error: "Bitte gib eine gültige Antwort ein." });
+    let cleanAnswer = answer;
+    if (q.type === "map") {
+      const lat = Number(answer?.lat), lng = Number(answer?.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return callback({ error: "Bitte markiere einen gültigen Punkt auf der Karte." });
+      cleanAnswer = { lat, lng };
+    } else {
+      cleanAnswer = String(answer ?? "").trim();
+      if (!cleanAnswer || cleanAnswer.length > 200) return callback({ error: "Bitte gib eine gültige Antwort ein." });
+    }
     player.answerSubmitted = true;
     player.submittedAnswer = cleanAnswer;
     player.answerQuestionId = q.id;

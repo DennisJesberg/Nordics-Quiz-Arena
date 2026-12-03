@@ -276,3 +276,12 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
   #playerLobby .ranking-card {grid-area:ranking;grid-column:auto !important;min-height:260px}
   #playerLobby .waiting-card {display:none !important}
 }
+
+/* V1.6.20 – Spieler-Code ausblenden und Kartenantwort integrieren */
+#playerLobby .lobby-topline .top-chip:not(.player-count-chip){display:none !important}
+#playerLobby .lobby-topline{grid-template-columns:1fr;justify-items:end}
+.player-map-answer-wrap{width:min(100%,900px);margin:10px auto 4px}
+.player-map-answer-wrap .map-answer-hint{margin:0 0 8px;color:#ddd;font-weight:650}
+#playerAnswerMap{height:310px;width:100%;border:1px solid #a8a8ad;border-radius:14px;overflow:hidden;background:#171719;z-index:1}
+.map-answer-status{margin:8px 0;color:#ff737d;font-weight:700}
+@media(max-width:700px){#playerAnswerMap{height:280px}}
