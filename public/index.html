@@ -93,6 +93,12 @@
                   <button id="resumeQuiz" class="secondary" disabled>▶ Fortsetzen</button>
                   <button id="endQuiz" class="danger-button" disabled>■ Quiz beenden</button>
                 </div>
+                <div class="release-question-box">
+                  <label for="questionToRelease">Nächste Frage auswählen</label>
+                  <select id="questionToRelease"><option value="">Fragen werden geladen …</option></select>
+                  <button id="releaseNextQuestion" class="start-quiz" disabled>➤ Nächste Frage starten</button>
+                  <p id="releaseQuestionInfo" class="form-help">Wähle eine gespeicherte Frage aus.</p>
+                </div>
                 <p id="quizControlMessage" class="form-help" aria-live="polite">Der Quizstatus wird für alle Spieler synchron angezeigt.</p>
               </div>
               <div class="master-shortcuts">
@@ -236,6 +242,16 @@
             <h2><span>♟</span> Spielerlobby</h2>
             <ul id="playerList" class="player-list lobby-player-list"></ul>
             <div id="emptyPlayers" class="empty-state hidden"><span>♟</span><p>Du bist der erste Spieler im Raum.</p></div>
+          </section>
+          <section id="playerQuestionPanel" class="lobby-card player-question-card hidden">
+            <h2><span>❓</span> Aktuelle Quizfrage</h2>
+            <div class="player-question-content">
+              <p id="playerQuestionCategory" class="question-category"></p>
+              <h3 id="playerQuestionText">Warte auf die nächste Frage …</h3>
+              <div id="playerQuestionOptions" class="player-question-options"></div>
+              <div class="question-countdown"><strong id="questionTimer">--</strong><span>Sekunden</span></div>
+              <p id="playerQuestionState" aria-live="polite">Der Master gibt die Frage frei.</p>
+            </div>
           </section>
           <section class="lobby-card waiting-card">
             <h2><span>♟</span> Warten auf den Spielstart</h2>

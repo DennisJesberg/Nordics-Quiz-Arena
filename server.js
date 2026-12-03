@@ -55,12 +55,33 @@ function normalizeName(name) {
   return String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("de-DE");
 }
 
+function publicQuestion(q) {
+  if (!q) return null;
+  return { id: q.id, text: q.text, type: q.type, category: q.category, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status };
+}
+function stopQuestionTimer(room) {
+  if (room.questionTimer) clearTimeout(room.questionTimer);
+  room.questionTimer = null;
+}
+function scheduleQuestionTimer(room) {
+  stopQuestionTimer(room);
+  if (!room.currentQuestion || room.currentQuestion.status !== "active" || !room.currentQuestion.endsAt) return;
+  const delay = Math.max(0, room.currentQuestion.endsAt - Date.now());
+  room.questionTimer = setTimeout(() => {
+    if (!room.currentQuestion || room.currentQuestion.status !== "active") return;
+    room.currentQuestion.status = "time_up";
+    room.currentQuestion.endsAt = null;
+    io.to(room.code).emit("quiz:question-ended", { reason: "time_up" });
+    io.to(room.code).emit("room:update", roomView(room));
+  }, delay);
+}
 function roomView(room) {
   return {
     code: room.code,
     maxPlayers: room.maxPlayers,
     settings: room.settings || { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
     quiz: room.quiz || { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
+    currentQuestion: room.currentQuestion ? publicQuestion(room.currentQuestion) : null,
     players: [...room.players.entries()].map(([id, player]) => ({
       id,
       name: player.name,
@@ -473,14 +494,26 @@ io.on("connection", socket => {
       if (room.quiz.status !== "running") return callback({ error: "Das Quiz läuft momentan nicht." });
       room.quiz.status = "paused";
       room.quiz.pausedAt = now;
+      if (room.currentQuestion?.status === "active") {
+        room.currentQuestion.remainingMs = Math.max(0, room.currentQuestion.endsAt - Date.now());
+        room.currentQuestion.endsAt = null;
+        stopQuestionTimer(room);
+      }
     } else if (action === "resume") {
       if (room.quiz.status !== "paused") return callback({ error: "Das Quiz ist nicht pausiert." });
       room.quiz.status = "running";
       room.quiz.pausedAt = null;
+      if (room.currentQuestion?.status === "active" && room.currentQuestion.remainingMs != null) {
+        room.currentQuestion.endsAt = Date.now() + room.currentQuestion.remainingMs;
+        room.currentQuestion.remainingMs = null;
+        scheduleQuestionTimer(room);
+      }
     } else if (action === "end") {
       if (room.quiz.status === "lobby" || room.quiz.status === "ended") return callback({ error: "Es läuft kein Quiz, das beendet werden kann." });
       room.quiz.status = "ended";
       room.quiz.endedAt = now;
+      stopQuestionTimer(room);
+      if (room.currentQuestion?.status === "active") { room.currentQuestion.status = "cancelled"; room.currentQuestion.endsAt = null; }
       room.quiz.pausedAt = null;
     } else {
       return callback({ error: "Unbekannte Steueraktion." });
@@ -490,6 +523,25 @@ io.on("connection", socket => {
     callback({ ok: true, room: view });
     io.to(roomCode).emit("room:update", view);
     io.to(roomCode).emit("quiz:status", { status: room.quiz.status });
+  });
+
+  socket.on("host:release-question", ({ code, questionId } = {}, callback = () => {}) => {
+    if (!sess?.isMaster) return callback({ error: "Master-Anmeldung erforderlich." });
+    const roomCode = String(code || socket.data.hostCode || "").toUpperCase();
+    const room = rooms.get(roomCode);
+    if (!room) return callback({ error: "Lobby nicht gefunden." });
+    if (room.quiz?.status !== "running") return callback({ error: "Das Quiz muss laufen, bevor eine Frage freigegeben werden kann." });
+    if (room.currentQuestion?.status === "active") return callback({ error: "Die aktuelle Frage läuft noch. Bitte erst den Countdown abwarten." });
+    const store = readQuestionStore();
+    const q = (store.questions || []).find(item => String(item.id) === String(questionId));
+    if (!q) return callback({ error: "Die ausgewählte Frage wurde nicht gefunden. Bitte Fragenliste neu laden." });
+    const answerTime = Math.max(1, Math.min(20, Number(room.settings?.answerTime) || 20));
+    room.currentQuestion = { id: q.id, text: q.text, type: q.type, category: q.category || "Allgemein", options: Array.isArray(q.options) ? q.options : [], answer: q.answer, targetLocationId: q.targetLocationId, targetLocationName: q.targetLocationName, targetLat: q.targetLat, targetLng: q.targetLng, answerTime, startedAt: Date.now(), endsAt: Date.now() + answerTime * 1000, status: "active" };
+    scheduleQuestionTimer(room);
+    const view = roomView(room);
+    callback({ ok: true, room: view });
+    io.to(roomCode).emit("quiz:question", view.currentQuestion);
+    io.to(roomCode).emit("room:update", view);
   });
 
   socket.on("host:update-settings", ({ code, settings } = {}, callback = () => {}) => {

@@ -78,3 +78,10 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 - Serverseitige Quizstatus-Steuerung: Start, Pause, Fortsetzen und Beenden.
 - Status wird an alle verbundenen Spieler synchronisiert und in der Lobby angezeigt.
 - Die Steuerung bildet die Grundlage für die anschließende Fragenfreigabe.
+
+
+## V1.6.16 – Fragenfreigabe
+- Master kann nach Quizstart eine gespeicherte Frage auswählen und für alle Spieler freigeben.
+- Alle Spieler sehen dieselbe Frage und denselben serverseitig synchronisierten Countdown (1–20 Sekunden).
+- Countdown pausiert und läuft beim Fortsetzen weiter; nach Ablauf wird die Frage als beendet markiert.
+- Die Antwortabgabe und automatische Auswertung sind noch nicht Bestandteil dieser Version.

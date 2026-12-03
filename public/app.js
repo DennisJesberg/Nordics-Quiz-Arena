@@ -5,6 +5,7 @@ let code = "";
 let role = "";
 let currentPlayerName = "";
 let latestRoom = null;
+let questionTimerInterval = null;
 
 function show(id) {
   ["home", "master", "join"].forEach(name => $(name).classList.toggle("hidden", name !== id));
@@ -137,10 +138,56 @@ $("create").onclick = async () => {
   socket.emit("host:join", { code }, result => {
     if (result?.error) { alert(result.error); return; }
     updateMasterDashboard(result.room);
+    loadReleaseQuestionChoices();
   });
 };
 
 
+async function loadReleaseQuestionChoices() {
+  const select = $("questionToRelease");
+  if (!select) return;
+  select.innerHTML = '<option value="">Fragen werden geladen …</option>';
+  try {
+    const response = await fetch("/api/master/questions");
+    const store = await response.json();
+    if (!response.ok) throw new Error(store.error || "Fragen konnten nicht geladen werden.");
+    select.innerHTML = '<option value="">Bitte Frage auswählen …</option>';
+    (store.questions || []).forEach(q => {
+      const option = document.createElement("option");
+      option.value = q.id;
+      option.textContent = `${q.category || "Allgemein"} · ${q.text}`;
+      select.append(option);
+    });
+    $("releaseNextQuestion").disabled = !(store.questions || []).length || latestRoom?.quiz?.status !== "running";
+    $("releaseQuestionInfo").textContent = `${(store.questions || []).length} gespeicherte Fragen verfügbar.`;
+  } catch (error) {
+    select.innerHTML = '<option value="">Fragen konnten nicht geladen werden</option>';
+    $("releaseQuestionInfo").textContent = error.message;
+  }
+}
+function renderCurrentQuestion(q) {
+  if (questionTimerInterval) clearInterval(questionTimerInterval);
+  const panel = $("playerQuestionPanel");
+  if (!q) { panel?.classList.add("hidden"); return; }
+  panel?.classList.remove("hidden");
+  $("playerQuestionCategory").textContent = `${q.category || "Allgemein"} · ${({multiple_choice:"Multiple Choice",picture:"Bilderrätsel",map:"Städte auf Karte markieren",estimate:"Schätzfrage",true_false:"Richtig oder falsch"})[q.type] || "Quizfrage"}`;
+  $("playerQuestionText").textContent = q.text;
+  const options = $("playerQuestionOptions");
+  options.innerHTML = "";
+  (q.options || []).forEach((value, index) => {
+    const item = document.createElement("div");
+    item.className = "player-question-option";
+    item.textContent = `${String.fromCharCode(65 + index)} · ${value}`;
+    options.append(item);
+  });
+  const updateTimer = () => {
+    const remaining = q.status === "active" && q.endsAt ? Math.max(0, Math.ceil((q.endsAt - Date.now()) / 1000)) : q.status === "time_up" ? 0 : q.remainingMs != null ? Math.ceil(q.remainingMs / 1000) : 0;
+    $("questionTimer").textContent = String(remaining);
+    $("playerQuestionState").textContent = q.status === "active" ? "Frage läuft – Antwortzeit" : q.status === "time_up" ? "Die Antwortzeit ist abgelaufen." : "Frage pausiert oder beendet.";
+  };
+  updateTimer();
+  if (q.status === "active") questionTimerInterval = setInterval(updateTimer, 250);
+}
 function renderQuizControls(quiz) {
   const status = quiz?.status || "lobby";
   const labels = {
@@ -157,6 +204,7 @@ function renderQuizControls(quiz) {
   if ($("pauseQuiz")) $("pauseQuiz").disabled = status !== "running";
   if ($("resumeQuiz")) $("resumeQuiz").disabled = status !== "paused";
   if ($("endQuiz")) $("endQuiz").disabled = status !== "running" && status !== "paused";
+  if ($("releaseNextQuestion")) $("releaseNextQuestion").disabled = status !== "running" || !$("questionToRelease")?.value || latestRoom?.currentQuestion?.status === "active";
   if (role === "player" && $("playerQuizStatus")) {
     $("playerQuizStatus").textContent = `Quizstatus: ${labels[status] || labels.lobby}`;
     $("playerStatus").textContent = status === "running"
@@ -188,6 +236,7 @@ function updateMasterDashboard(room) {
   if (!room) return;
   latestRoom = room;
   renderQuizControls(room.quiz);
+  renderCurrentQuestion(room.currentQuestion);
   $("dashCode").textContent = room.code;
   $("dashCount").textContent = `${room.players.length} / ${room.maxPlayers}`;
   $("dashMaxVal").textContent = room.maxPlayers;
@@ -214,6 +263,17 @@ $("pauseQuiz").onclick = () => sendQuizControl("pause");
 $("resumeQuiz").onclick = () => sendQuizControl("resume");
 $("endQuiz").onclick = () => {
   if (confirm("Möchtest du das Quiz wirklich beenden?")) sendQuizControl("end");
+};
+$("questionToRelease").onchange = () => renderQuizControls(latestRoom?.quiz);
+$("releaseNextQuestion").onclick = () => {
+  const questionId = $("questionToRelease").value;
+  if (!questionId) return;
+  $("releaseNextQuestion").disabled = true;
+  socket.emit("host:release-question", { code, questionId }, result => {
+    if (result?.error) { $("releaseQuestionInfo").textContent = result.error; renderQuizControls(latestRoom?.quiz); return; }
+    if (result?.room) updateMasterDashboard(result.room);
+    $("releaseQuestionInfo").textContent = "Frage wurde für alle Spieler freigegeben.";
+  });
 };
 $("dashCopy").onclick = async () => {
   try { await navigator.clipboard.writeText(code); $("dashCopy").textContent = "✓"; }
@@ -278,6 +338,7 @@ $("joinBtn").onclick = () => {
       : "Der Spielleiter bereitet das Quiz vor. Bitte warten …";
     updatePlayerLobby(result.room);
     renderQuizControls(result.room.quiz);
+    renderCurrentQuestion(result.room.currentQuestion);
   });
 };
 
@@ -307,8 +368,12 @@ socket.on("room:update", room => {
   } else if (role === "player") {
     updatePlayerLobby(room);
     renderQuizControls(room.quiz);
+    renderCurrentQuestion(room.currentQuestion);
   }
 });
+
+socket.on("quiz:question", question => { if (role === "player") renderCurrentQuestion(question); });
+socket.on("quiz:question-ended", () => { if (latestRoom?.currentQuestion) { latestRoom.currentQuestion.status = "time_up"; renderCurrentQuestion(latestRoom.currentQuestion); } });
 
 socket.on("player:removed", data => {
   $("playerLobby").classList.add("hidden");
