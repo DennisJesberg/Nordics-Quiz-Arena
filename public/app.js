@@ -204,7 +204,7 @@ function renderCurrentQuestion(q) {
       $("playerMapAnswerStatus").textContent = q.type === "map" ? "Standort wurde registriert." : $("playerMapAnswerStatus").textContent;
       options.querySelectorAll("button").forEach(button => button.disabled = true);
       input.disabled = true;
-      if (playerAnswerMap) playerAnswerMap.dragging.disable();
+      // Karte bleibt grundsätzlich unbeweglich und nicht zoombar.
     });
   };
 
@@ -213,17 +213,21 @@ function renderCurrentQuestion(q) {
     mapWrap.classList.remove("hidden");
     $("playerMapAnswerStatus").textContent = q.revealedTarget ? `Lösung: ${q.revealedTarget.name || "Zielort"} – die richtige Position ist markiert.` : alreadyAnswered ? "Dein Standort wurde registriert." : "Noch kein Standort ausgewählt.";
     if (canAnswer) {
-      const centers = {
-        "Baden-Württemberg":[48.55,9.0,7],"Bayern":[48.9,11.4,7],"Berlin":[52.52,13.405,10],"Brandenburg":[52.4,13.2,7],
-        "Bremen":[53.08,8.8,10],"Hamburg":[53.55,9.99,10],"Hessen":[50.65,9.0,8],"Mecklenburg-Vorpommern":[53.7,12.5,7],
-        "Niedersachsen":[52.8,9.4,7],"Nordrhein-Westfalen":[51.45,7.5,7],"Rheinland-Pfalz":[49.9,7.3,7],"Saarland":[49.4,7.0,9],
-        "Sachsen":[51.0,13.4,8],"Sachsen-Anhalt":[51.9,11.7,8],"Schleswig-Holstein":[54.2,9.8,7],"Thüringen":[50.9,11.0,8]
-      };
-      const region = centers[q.targetState] || [51.1,10.4,6];
+      // Einheitliche, feste Deutschlandansicht für jede Kartenfrage.
+      const region = [51.1,10.4,6];
       setTimeout(() => {
         if (!window.L || !$("playerAnswerMap")) return;
         if (!playerAnswerMap) {
-          playerAnswerMap = L.map("playerAnswerMap", { zoomControl:true }).setView([region[0],region[1]],region[2]);
+          playerAnswerMap = L.map("playerAnswerMap", {
+            zoomControl:false,
+            scrollWheelZoom:false,
+            doubleClickZoom:false,
+            touchZoom:false,
+            boxZoom:false,
+            keyboard:false,
+            dragging:false,
+            tap:true
+          }).setView([region[0],region[1]],region[2]);
           // Öffentliche physische Kartenebene ohne Ortsbeschriftungen und ohne API-Schlüssel.
           L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}", {
             minZoom:1,
@@ -231,9 +235,8 @@ function renderCurrentQuestion(q) {
             attribution:'Tiles &copy; Esri — Sources: US National Park Service'
           }).addTo(playerAnswerMap);
         } else {
-          playerAnswerMap.setView([region[0],region[1]],region[2]);
+          // Ansicht bleibt bei jeder Frage unverändert auf Deutschland zentriert.
           if (playerAnswerMarker) { playerAnswerMap.removeLayer(playerAnswerMarker); playerAnswerMarker=null; }
-          playerAnswerMap.dragging.enable();
         }
         playerAnswerMap.off("click");
         if (canAnswer && q.status === "active") {
