@@ -80,7 +80,7 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 - Die Steuerung bildet die Grundlage für die anschließende Fragenfreigabe.
 
 
-## V1.6.18 – Fragenfreigabe
+## V1.6.19 – Fragenfreigabe
 - Master kann nach Quizstart eine gespeicherte Frage auswählen und für alle Spieler freigeben.
 - Alle Spieler sehen dieselbe Frage und denselben serverseitig synchronisierten Countdown (1–20 Sekunden).
 - Countdown pausiert und läuft beim Fortsetzen weiter; nach Ablauf wird die Frage als beendet markiert.
@@ -94,4 +94,7 @@ Der Masterbereich enthält jetzt eine eigene Datensicherungsseite mit getrennten
 - Quizsteuerung, Fragenfreigabe, Countdown, Karten und Header bleiben unverändert.
 
 
-V1.6.18: Spieleransicht mit drei Bereichen: links Spielerlobby, mittig aktuelle Frage mit Countdown, rechts Live-Rangliste. Tablet: Rangliste darunter. Mobil: Bereiche untereinander.
+V1.6.19: Spieleransicht mit drei Bereichen: links Spielerlobby, mittig aktuelle Frage mit Countdown, rechts Live-Rangliste. Tablet: Rangliste darunter. Mobil: Bereiche untereinander.
+
+
+V1.6.19: Spieleransicht blendet den Spielcode aus. Antwortabgabe für Multiple Choice, Richtig/Falsch, Schätzfragen und Textantworten bei Bilderrätseln; Antworten werden serverseitig angenommen und nach Ablauf der Frage ausgewertet. Kartenfragen bleiben bis zur Kartenantwort-Implementierung ohne Abgabe. Punkte werden anschließend in der Live-Rangliste aktualisiert.

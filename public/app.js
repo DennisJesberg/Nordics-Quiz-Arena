@@ -165,29 +165,91 @@ async function loadReleaseQuestionChoices() {
     $("releaseQuestionInfo").textContent = error.message;
   }
 }
+let selectedPlayerAnswer = "";
 function renderCurrentQuestion(q) {
   if (questionTimerInterval) clearInterval(questionTimerInterval);
   const panel = $("playerQuestionPanel");
   if (!q) { panel?.classList.add("hidden"); return; }
   panel?.classList.remove("hidden");
+  selectedPlayerAnswer = "";
+  const alreadyAnswered = Boolean(latestRoom?.players?.find(player => player.name === currentPlayerName)?.answered);
   $("playerQuestionCategory").textContent = `${q.category || "Allgemein"} · ${({multiple_choice:"Multiple Choice",picture:"Bilderrätsel",map:"Städte auf Karte markieren",estimate:"Schätzfrage",true_false:"Richtig oder falsch"})[q.type] || "Quizfrage"}`;
   $("playerQuestionText").textContent = q.text;
   const options = $("playerQuestionOptions");
   options.innerHTML = "";
-  (q.options || []).forEach((value, index) => {
-    const item = document.createElement("div");
-    item.className = "player-question-option";
-    item.textContent = `${String.fromCharCode(65 + index)} · ${value}`;
-    options.append(item);
-  });
+  const controls = $("playerAnswerControls");
+  const input = $("playerAnswerInput");
+  const submit = $("submitPlayerAnswer");
+  input.value = "";
+  const canAnswer = q.status === "active" && q.type !== "map" && !alreadyAnswered;
+  controls.classList.toggle("hidden", !canAnswer);
+  input.classList.add("hidden");
+  if (q.type === "estimate" || (q.type === "picture" && !(q.options || []).length)) {
+    input.classList.remove("hidden");
+    input.type = q.type === "estimate" ? "number" : "text";
+    input.step = q.type === "estimate" ? "any" : "1";
+    input.placeholder = q.type === "estimate" ? "Zahl eingeben …" : "Deine Antwort …";
+  } else {
+    const choices = q.type === "true_false" && !(q.options || []).length ? ["Richtig", "Falsch"] : (q.options || []);
+    choices.forEach((value, index) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "player-question-option answer-choice";
+      item.textContent = `${String.fromCharCode(65 + index)} · ${value}`;
+      item.disabled = !canAnswer;
+      item.onclick = () => {
+        selectedPlayerAnswer = value;
+        options.querySelectorAll(".answer-choice").forEach(button => button.classList.toggle("selected", button === item));
+      };
+      options.append(item);
+    });
+  }
+  if (q.type === "map") {
+    $("playerQuestionState").textContent = "Die Kartenantwort wird in einem späteren Schritt freigeschaltet.";
+  }
+  submit.disabled = !canAnswer;
+  submit.textContent = alreadyAnswered ? "Antwort abgegeben" : "Antwort absenden";
+  if (alreadyAnswered) {
+    options.querySelectorAll("button").forEach(button => button.disabled = true);
+    input.disabled = true;
+    $("playerQuestionState").textContent = "Deine Antwort wurde abgegeben. Warte auf die Auswertung.";
+  }
+  submit.onclick = () => {
+    const answer = input.classList.contains("hidden") ? selectedPlayerAnswer : input.value.trim();
+    if (!answer) { $("playerQuestionState").textContent = "Bitte wähle eine Antwort oder gib eine Zahl ein."; return; }
+    submit.disabled = true;
+    socket.emit("player:submit-answer", { code, answer }, result => {
+      if (result?.error) {
+        submit.disabled = false;
+        $("playerQuestionState").textContent = result.error;
+        return;
+      }
+      $("playerQuestionState").textContent = "Deine Antwort wurde abgegeben. Warte auf die Auswertung.";
+      options.querySelectorAll("button").forEach(button => button.disabled = true);
+      input.disabled = true;
+    });
+  };
+  if (q.status !== "active") {
+    controls.classList.add("hidden");
+    input.disabled = true;
+  } else {
+    input.disabled = alreadyAnswered;
+  }
   const updateTimer = () => {
     const remaining = q.status === "active" && q.endsAt ? Math.max(0, Math.ceil((q.endsAt - Date.now()) / 1000)) : q.status === "time_up" ? 0 : q.remainingMs != null ? Math.ceil(q.remainingMs / 1000) : 0;
     $("questionTimer").textContent = String(remaining);
-    $("playerQuestionState").textContent = q.status === "active" ? "Frage läuft – Antwortzeit" : q.status === "time_up" ? "Die Antwortzeit ist abgelaufen." : "Frage pausiert oder beendet.";
+    if (q.status === "active" && !alreadyAnswered && $("playerQuestionState").textContent !== "Deine Antwort wurde abgegeben. Warte auf die Auswertung.") {
+      $("playerQuestionState").textContent = "Frage läuft – Antwortzeit";
+    } else if (q.status === "time_up") {
+      $("playerQuestionState").textContent = "Die Antwortzeit ist abgelaufen.";
+    } else if (q.status !== "active" && q.type !== "map") {
+      $("playerQuestionState").textContent = "Frage pausiert oder beendet.";
+    }
   };
   updateTimer();
   if (q.status === "active") questionTimerInterval = setInterval(updateTimer, 250);
 }
+
 function renderQuizControls(quiz) {
   const status = quiz?.status || "lobby";
   const labels = {
