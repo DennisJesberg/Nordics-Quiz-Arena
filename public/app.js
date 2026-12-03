@@ -169,6 +169,62 @@ let selectedPlayerAnswer = "";
 let playerAnswerMap = null;
 let playerAnswerMarker = null;
 let playerMapAnswered = false;
+
+let germanyBoundariesPromise = null;
+const GERMANY_STATES_GEOJSON_URL = "https://raw.githubusercontent.com/isellsoap/deutschlandGeoJSON/main/2_bundeslaender/2_hoch.geo.json";
+function loadGermanyBoundaries() {
+  if (!germanyBoundariesPromise) {
+    germanyBoundariesPromise = fetch(GERMANY_STATES_GEOJSON_URL)
+      .then(response => { if (!response.ok) throw new Error("Grenzdaten konnten nicht geladen werden."); return response.json(); })
+      .then(data => {
+        if (!data || !Array.isArray(data.features)) throw new Error("Grenzdaten sind ungültig.");
+        return data;
+      });
+  }
+  return germanyBoundariesPromise;
+}
+function addGermanyBoundaryLayers(map) {
+  loadGermanyBoundaries().then(data => {
+    if (!map || !map.getContainer()?.isConnected) return;
+    const edgeCounts = new Map();
+    const edgeCoords = new Map();
+    const keyPoint = point => `${Number(point[0]).toFixed(5)},${Number(point[1]).toFixed(5)}`;
+    const visitRing = ring => {
+      for (let i = 0; i < ring.length - 1; i++) {
+        const a = ring[i], b = ring[i + 1];
+        const ka = keyPoint(a), kb = keyPoint(b);
+        const key = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+        edgeCounts.set(key, (edgeCounts.get(key) || 0) + 1);
+        edgeCoords.set(key, [a, b]);
+      }
+    };
+    data.features.forEach(feature => {
+      const geometry = feature.geometry;
+      if (!geometry) return;
+      if (geometry.type === "Polygon") geometry.coordinates.forEach(visitRing);
+      else if (geometry.type === "MultiPolygon") geometry.coordinates.forEach(polygon => polygon.forEach(visitRing));
+    });
+    // Landesgrenzen zuerst dezent einzeichnen.
+    L.geoJSON(data, {
+      interactive:false,
+      style: { color:"#f2f0e9", weight:1.15, opacity:0.9, fillOpacity:0 }
+    }).addTo(map);
+    // Nur Kanten, die nicht mit einem Nachbarland geteilt werden, bilden die Außengrenze.
+    const outerLines = [];
+    edgeCounts.forEach((count, key) => {
+      if (count === 1) {
+        const pair = edgeCoords.get(key);
+        outerLines.push(L.polyline([[pair[0][1],pair[0][0]],[pair[1][1],pair[1][0]]], {
+          color:"#b51f32", weight:3.2, opacity:1, interactive:false, lineCap:"round"
+        }));
+      }
+    });
+    L.featureGroup(outerLines).addTo(map);
+  }).catch(error => {
+    console.warn("Deutschland-/Bundesländergrenzen:", error.message);
+  });
+}
+
 function renderCurrentQuestion(q) {
   if (questionTimerInterval) clearInterval(questionTimerInterval);
   const panel = $("playerQuestionPanel");
@@ -234,6 +290,7 @@ function renderCurrentQuestion(q) {
             maxZoom:8,
             attribution:'Tiles &copy; Esri — Sources: US National Park Service'
           }).addTo(playerAnswerMap);
+          addGermanyBoundaryLayers(playerAnswerMap);
         } else {
           // Ansicht bleibt bei jeder Frage unverändert auf Deutschland zentriert.
           if (playerAnswerMarker) { playerAnswerMap.removeLayer(playerAnswerMarker); playerAnswerMarker=null; }
