@@ -626,13 +626,16 @@ document.querySelectorAll(".nav-item").forEach(button => {
     const view = button.dataset.view;
     $("questionsView").classList.toggle("hidden", view !== "questions");
     $("citiesView").classList.toggle("hidden", view !== "cities");
+    $("roundsView").classList.toggle("hidden", view !== "rounds");
     $("backupView").classList.toggle("hidden", view !== "backup");
     if (view === "dashboard") {
       $("masterDashboard").classList.remove("hidden");
+      $("lobby").classList.remove("hidden");
       $("navNotice").classList.add("hidden");
       return;
     }
     $("masterDashboard").classList.add("hidden");
+    $("lobby").classList.add("hidden");
     if (view === "questions") {
       $("navNotice").classList.add("hidden");
       loadQuestionStore();
