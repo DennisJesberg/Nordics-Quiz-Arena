@@ -660,6 +660,18 @@ document.querySelectorAll(".nav-item").forEach(button => {
       $("navNotice").classList.add("hidden");
       return;
     }
+    if (view === "control") {
+      // Die Spielsteuerung ist Bestandteil des Master-Dashboards.
+      // Beim eigenen Navigationspunkt wird sie sichtbar gemacht statt des alten Platzhalters.
+      $("masterDashboard").classList.remove("hidden");
+      $("lobby").classList.add("hidden");
+      $("navNotice").classList.add("hidden");
+      loadReleaseQuestionChoices();
+      loadPreparedQuizChoices();
+      const controlCard = document.querySelector(".master-card.master-control");
+      if (controlCard) controlCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     $("masterDashboard").classList.add("hidden");
     $("lobby").classList.add("hidden");
     if (view === "questions") {

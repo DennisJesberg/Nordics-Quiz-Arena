@@ -170,7 +170,7 @@ V1.6.26: Kartenansicht etwas näher herangezoomt (fitBounds maxZoom 7, Innenabst
 - Grundlage bleibt V1.6.34 NAVFIX einschließlich der Master-Teilnahme aus V1.6.29.
 
 
-## V1.6.38 – Vorbereiteter Quizabend im Livebetrieb
+## V1.6.39 – Vorbereiteter Quizabend im Livebetrieb
 - Master kann in der Quizsteuerung einen gespeicherten Quizabend laden.
 - Beim Quizstart wird die erste Überkategorie für alle verbundenen Clients synchron angekündigt (5 Sekunden).
 - Anschließend startet die erste Frage automatisch.
