@@ -95,7 +95,7 @@ function scoreSubmittedAnswer(question, submitted, pointsPerQuestion = 100) {
 }
 function publicQuestion(q) {
   if (!q) return null;
-  return { id: q.id, text: q.text, type: q.type, category: q.category, targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && ["multiple_choice", "true_false"].includes(q.type) ? { correctAnswer: q.answer } : {}), ...(q.status !== "active" && q.type === "map" ? { revealedTarget: { lat: q.targetLat, lng: q.targetLng, name: q.targetLocationName } } : {}) };
+  return { serverTime: Date.now(), id: q.id, text: q.text, type: q.type, category: q.category, targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && ["multiple_choice", "true_false"].includes(q.type) ? { correctAnswer: q.answer } : {}), ...(q.status !== "active" && q.type === "map" ? { revealedTarget: { lat: q.targetLat, lng: q.targetLng, name: q.targetLocationName } } : {}) };
 }
 function stopQuestionTimer(room) {
   if (room.questionTimer) clearTimeout(room.questionTimer);
@@ -165,7 +165,7 @@ function announcePreparedRound(room) {
     return;
   }
   const title=String(round.category||round.name||"Nächste Runde");
-  const payload={title,roundName:round.name,roundNumber:plan.roundIndex+1,totalRounds:plan.rounds.length,durationMs:5000,endsAt:Date.now()+5000};
+  const payload={title,roundName:round.name,roundNumber:plan.roundIndex+1,totalRounds:plan.rounds.length,durationMs:5000,serverTime:Date.now(),endsAt:Date.now()+5000};
   io.to(room.code).emit("quiz:round-announcement",payload);
   room.announcementTimer=setTimeout(()=>{room.announcementTimer=null;releasePreparedQuestion(room);},5000);
 }
@@ -180,6 +180,7 @@ function advancePreparedQuiz(room) {
 }
 function roomView(room) {
   return {
+    serverTime: Date.now(),
     code: room.code,
     maxPlayers: room.maxPlayers,
     settings: room.settings || { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
@@ -840,18 +841,24 @@ io.on("connection", socket => {
     const player = room.players.get(String(playerId || ""));
     if (!player) return callback({ error: "Spieler wurde nicht gefunden." });
 
-    room.removedNames.add(normalizeName(player.name));
+    const normalizedName = normalizeName(player.name);
+    room.removedNames.add(normalizedName);
+    // Erst aus der Lobby entfernen, damit ein anschließendes Socket-disconnect
+    // den Spieler nicht versehentlich wieder als Offline-Spieler einträgt.
+    room.players.delete(String(playerId));
 
     const playerSocket = player.socketId ? io.sockets.sockets.get(player.socketId) : null;
     if (playerSocket) {
       playerSocket.emit("player:removed", { message: "Du wurdest vom Master aus der Lobby entfernt." });
+      playerSocket.data.roomCode = null;
+      playerSocket.data.playerId = null;
       playerSocket.leave(roomCode);
       playerSocket.disconnect(true);
     }
 
-    room.players.delete(String(playerId));
-    callback({ ok: true, room: roomView(room) });
-    io.to(roomCode).emit("room:update", roomView(room));
+    const updatedRoom = roomView(room);
+    callback({ ok: true, room: updatedRoom });
+    io.to(roomCode).emit("room:update", updatedRoom);
   });
 
   socket.on("disconnect", () => {

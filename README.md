@@ -186,3 +186,15 @@ V1.6.26: Kartenansicht etwas näher herangezoomt (fitBounds maxZoom 7, Innenabst
 - Nach der letzten Frage einer Runde erscheint die nächste Überkategorie für 5 Sekunden; anschließend startet die erste Frage der neuen Runde automatisch.
 - Nach der letzten vorbereiteten Frage bleibt das Quiz offen, bis der Master es beendet.
 - Räume ohne vorbereiteten Quizabend behalten die manuelle Fragenfreigabe.
+
+
+## V1.6.42 – Korrekturen Spieleransicht und Master
+
+- Rangliste der Spieleransicht wird zuverlässig nach Punkten absteigend sortiert.
+- Bei Punktgleichstand wird derselbe Rang angezeigt; der nächste Rang wird übersprungen.
+- Gold-, Silber- und Bronzemedaillen folgen dem tatsächlichen Rang.
+- Master-Spieler werden in Spielerliste und Ranglisten mit „👑 QL“ hinter dem Namen gekennzeichnet.
+- Countdown und Rundenankündigung gleichen die lokale Geräteuhr mit der Serverzeit ab.
+- Spielerentfernung löscht den Spielersitz vor dem Trennen der Socket-Verbindung und verhindert so, dass der Spieler als Offline-Spieler zurückbleibt. Der Name bleibt für einen erneuten Beitritt in derselben Lobby gesperrt.
+
+Diese Änderungen wurden syntaktisch geprüft. Der vollständige Multiplayer-Test mit zwei realen Geräten muss nach dem Deployment erfolgen.

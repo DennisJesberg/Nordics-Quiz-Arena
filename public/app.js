@@ -7,6 +7,17 @@ let currentPlayerName = "";
 let masterPlayerId = null;
 let latestRoom = null;
 let questionTimerInterval = null;
+let serverClockOffsetMs = 0;
+
+function syncServerClock(serverTime) {
+  const value = Number(serverTime);
+  if (Number.isFinite(value) && value > 0) serverClockOffsetMs = value - Date.now();
+}
+function serverNow() { return Date.now() + serverClockOffsetMs; }
+function displayPlayerName(player) { return `${player.name || "Unbekannt"}${player.isMasterPlayer ? " 👑 QL" : ""}`; }
+function sortPlayersByPoints(players) {
+  return [...(players || [])].sort((a, b) => Number(b.points ?? 0) - Number(a.points ?? 0) || String(a.name || "").localeCompare(String(b.name || ""), "de"));
+}
 
 function show(id) {
   ["home", "master", "join"].forEach(name => $(name).classList.toggle("hidden", name !== id));
@@ -26,7 +37,7 @@ function renderPlayers(players, list, isMaster = false) {
     avatar.textContent = "♟";
     const name = document.createElement("span");
     name.className = "player-name";
-    name.textContent = player.name;
+    name.textContent = displayPlayerName(player);
     const state = document.createElement("span");
     state.className = `player-state ${player.connected ? "online-text" : "offline-text"}`;
     state.textContent = player.connected ? "Online" : "Offline";
@@ -52,7 +63,8 @@ function renderPlayers(players, list, isMaster = false) {
 function renderRanking(players) {
   const body = $("rankingBody");
   body.innerHTML = "";
-  if (!players.length) {
+  const ranked = sortPlayersByPoints(players);
+  if (!ranked.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = 3;
@@ -62,17 +74,22 @@ function renderRanking(players) {
     body.append(row);
     return;
   }
-  players.forEach((player, index) => {
+  let previousPoints = null;
+  let rank = 0;
+  ranked.forEach((player, index) => {
+    const pointsValue = Number(player.points ?? 0);
+    if (previousPoints === null || pointsValue !== previousPoints) rank = index + 1;
+    previousPoints = pointsValue;
     const row = document.createElement("tr");
     const place = document.createElement("td");
     place.className = "ranking-place";
-    place.textContent = ["🥇", "🥈", "🥉"][index] || String(index + 1);
+    place.textContent = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : String(rank);
     const name = document.createElement("td");
     name.className = "ranking-name";
-    name.textContent = player.name;
+    name.textContent = displayPlayerName(player);
     const points = document.createElement("td");
     points.className = "ranking-points";
-    points.textContent = String(player.points ?? 0);
+    points.textContent = String(pointsValue);
     row.append(place, name, points);
     body.append(row);
   });
@@ -82,7 +99,7 @@ function renderMasterRanking(players) {
   const body = $("masterRankingBody");
   if (!body) return;
   body.innerHTML = "";
-  const ranked = [...(players || [])].sort((a, b) => Number(b.points ?? 0) - Number(a.points ?? 0) || String(a.name || "").localeCompare(String(b.name || ""), "de"));
+  const ranked = sortPlayersByPoints(players);
   if (!ranked.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
@@ -104,7 +121,7 @@ function renderMasterRanking(players) {
     place.textContent = rank === 1 ? "🥇 1" : rank === 2 ? "🥈 2" : rank === 3 ? "🥉 3" : String(rank);
     const name = document.createElement("td");
     name.className = "master-rank-name";
-    name.textContent = player.name || "Unbekannt";
+    name.textContent = displayPlayerName(player);
     const points = document.createElement("td");
     points.className = "master-rank-points";
     points.textContent = String(pointsValue);
@@ -221,7 +238,8 @@ function showRoundAnnouncement(data){
   $("roundAnnouncementKicker").textContent=`RUNDE ${data.roundNumber} / ${data.totalRounds}`;
   $("roundAnnouncementTitle").textContent=String(data.title||data.roundName||"").toLocaleUpperCase("de-DE");
   overlay.classList.remove("hidden");
-  const end=Number(data.endsAt)||Date.now()+5000;
+  syncServerClock(data.serverTime);
+  const end=Number(data.endsAt)||serverNow()+5000;
   const tick=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));$("roundAnnouncementCountdown").textContent=String(left);if(left>0)requestAnimationFrame(()=>setTimeout(tick,200));else overlay.classList.add("hidden");};tick();
 }
 
@@ -450,7 +468,7 @@ function renderCurrentQuestion(q) {
     input.disabled = true;
   }
   const updateTimer = () => {
-    const remaining = q.status === "active" && q.endsAt ? Math.max(0, Math.ceil((q.endsAt - Date.now()) / 1000)) : q.status === "time_up" ? 0 : q.remainingMs != null ? Math.ceil(q.remainingMs / 1000) : 0;
+    const remaining = q.status === "active" && q.endsAt ? Math.max(0, Math.ceil((q.endsAt - serverNow()) / 1000)) : q.status === "time_up" ? 0 : q.remainingMs != null ? Math.ceil(q.remainingMs / 1000) : 0;
     $("questionTimer").textContent = String(remaining);
     if (q.status === "time_up") $("playerQuestionState").textContent = "Die Antwortzeit ist abgelaufen.";
     else if (q.status !== "active") $("playerQuestionState").textContent = "Frage pausiert oder beendet.";
@@ -671,6 +689,7 @@ $("leaveRoom").onclick = () => {
 
 socket.on("room:update", room => {
   if (room.code !== code) return;
+  syncServerClock(room.serverTime);
   if (role === "host") {
     $("count").textContent = `${room.players.length} von ${room.maxPlayers} Spielern`;
     renderPlayers(room.players, $("hostPlayers"), true);
@@ -684,10 +703,12 @@ socket.on("room:update", room => {
 
 socket.on("quiz:round-announcement", data => showRoundAnnouncement(data));
 socket.on("quiz:plan-error", data => { if($("preparedQuizInfo")) $("preparedQuizInfo").textContent=data?.message||"Fehler im vorbereiteten Quizabend."; });
-socket.on("quiz:question", question => { if (role === "player" || (role === "host" && masterPlayerId)) renderCurrentQuestion(question); });
+socket.on("quiz:question", question => { syncServerClock(question?.serverTime); if (role === "player" || (role === "host" && masterPlayerId)) renderCurrentQuestion(question); });
 socket.on("quiz:question-ended", () => { if (latestRoom?.currentQuestion && (role === "player" || (role === "host" && masterPlayerId))) { latestRoom.currentQuestion.status = "time_up"; renderCurrentQuestion(latestRoom.currentQuestion); } });
 
 socket.on("player:removed", data => {
+  if (questionTimerInterval) clearInterval(questionTimerInterval);
+  questionTimerInterval = null;
   $("playerLobby").classList.add("hidden");
   $("joinForm").classList.remove("hidden");
   setMessage("joinMsg", data?.message || "Du wurdest aus der Lobby entfernt.");
