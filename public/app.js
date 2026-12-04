@@ -1087,6 +1087,14 @@ function renderQuizPlanSelect(){
   quizPlans.forEach(plan=>{const o=document.createElement("option");o.value=plan.id;o.textContent=plan.name;select.append(o);});
   select.value=activeQuizPlanId;
 }
+// Den Namen sofort im aktiven Datensatz halten, nicht erst beim Speichern.
+$("quizPlanName").addEventListener("input",()=>{
+  const plan=activeQuizPlan();
+  if(!plan)return;
+  plan.name=$("quizPlanName").value.trim();
+  const option=[...$("quizPlanSelect").options].find(o=>o.value===activeQuizPlanId);
+  if(option)option.textContent=plan.name||"(ohne Namen)";
+});
 function renderRoundQuestionPicker(){
   const category=$("roundQuestionCategory"), question=$("roundQuestionSelect");
   const old=category.value;category.innerHTML='<option value="">Alle Kategorien</option>';
@@ -1149,8 +1157,16 @@ $("quizPlanSelect").onchange=()=>{activeQuizPlanId=$("quizPlanSelect").value;act
 $("saveQuizPlan").onclick=async()=>{
   const plan=activeQuizPlan();if(!plan){quizPlanMessage("Bitte zuerst einen Quizabend erstellen.","error");return;}
   plan.name=$("quizPlanName").value.trim();
-  if(!plan.name){quizPlanMessage("Bitte einen Namen für den Quizabend eingeben.","error");return;}
-  try{const data=await questionApi("/api/master/quiz-plans",{method:"POST",body:JSON.stringify({quizPlans})});quizPlans=data.quizPlans;renderQuizPlanSelect();renderQuizRounds();quizPlanMessage("Quizabend wurde gespeichert.","success");}
+  if(!plan.name){quizPlanMessage("Bitte einen Namen für den Quizabend eingeben.","error");$("quizPlanName").focus();return;}
+  const keepId=activeQuizPlanId;
+  try{
+    const data=await questionApi("/api/master/quiz-plans",{method:"POST",body:JSON.stringify({quizPlans})});
+    quizPlans=data.quizPlans||[];
+    activeQuizPlanId=quizPlans.some(p=>p.id===keepId)?keepId:(quizPlans[0]?.id||"");
+    activeQuizRoundId=activeQuizPlan()?.rounds[0]?.id||activeQuizRoundId;
+    $("quizPlanName").value=activeQuizPlan()?.name||"";
+    renderQuizPlanSelect();renderQuizRounds();quizPlanMessage("Quizabend „"+activeQuizPlan()?.name+"“ wurde gespeichert.","success");
+  }
   catch(e){quizPlanMessage(e.message,"error");}
 };
 $("deleteQuizPlan").onclick=()=>{

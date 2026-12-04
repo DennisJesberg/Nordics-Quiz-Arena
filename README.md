@@ -164,7 +164,7 @@ V1.6.26: Kartenansicht etwas näher herangezoomt (fitBounds maxZoom 7, Innenabst
 - Quizpläne werden im bestehenden Fragenbibliotheks-Store mit Google-Drive-Synchronisierung gespeichert.
 
 
-## V1.6.35 – Quizabendname-Fix
+## V1.6.36 – Quizabendname-Fix
 - Der eingegebene Quizabendname bleibt erhalten, wenn Runden hinzugefügt, sortiert oder bearbeitet werden.
 - Beim Wechsel zwischen gespeicherten Quizabenden wird der jeweilige Name korrekt ins Eingabefeld geladen.
 - Grundlage bleibt V1.6.34 NAVFIX einschließlich der Master-Teilnahme aus V1.6.29.
