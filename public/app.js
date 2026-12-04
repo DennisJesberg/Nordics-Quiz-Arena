@@ -722,17 +722,57 @@ function renderQuestionStore() {
   const cat=$("questionCategory"), filter=$("questionCategoryFilter");
   const selected=cat.value, filterSelected=filter.value;
   cat.innerHTML=""; filter.innerHTML='<option value="">Alle Kategorien</option>';
-  questionStore.categories.forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;cat.append(o);const f=document.createElement("option");f.value=name;f.textContent=name;filter.append(f);});
+  questionStore.categories.forEach(name=>{
+    const o=document.createElement("option");o.value=name;o.textContent=name;cat.append(o);
+    const f=document.createElement("option");f.value=name;f.textContent=name;filter.append(f);
+  });
   if(questionStore.categories.includes(selected))cat.value=selected;
   if(questionStore.categories.includes(filterSelected))filter.value=filterSelected;
   $("categoryChips").innerHTML="";
-  questionStore.categories.forEach(name=>{const chip=document.createElement("span");chip.className="category-chip";chip.textContent=name;$("categoryChips").append(chip);});
-  const term=$("questionSearch").value.trim().toLocaleLowerCase("de-DE"), category=filter.value;
+  questionStore.categories.forEach(name=>{
+    const chip=document.createElement("span");chip.className="category-chip";chip.textContent=name;$("categoryChips").append(chip);
+  });
+  const term=$("questionSearch").value.trim().toLocaleLowerCase("de-DE");
+  const selectedCategory=filter.value;
   const list=$("questionList");list.innerHTML="";
-  const matches=questionStore.questions.filter(q=>(!category||q.category===category)&&(!term||(q.text+" "+q.category).toLocaleLowerCase("de-DE").includes(term)));
-  if(!matches.length){const p=document.createElement("p");p.className="empty-state";p.textContent="Noch keine passenden Fragen gespeichert.";list.append(p);return;}
   const labels={multiple_choice:"Multiple Choice",picture:"Bilderrätsel",map:"Städte auf Karte",estimate:"Schätzfrage",true_false:"Richtig oder falsch"};
-  matches.forEach(q=>{const card=document.createElement("article");card.className="question-item";const title=document.createElement("strong");title.textContent=q.text;const meta=document.createElement("div");meta.className="question-meta";meta.textContent=`${q.category} · ${labels[q.type]||q.type}`;if(q.type==="map"&&q.targetLocationName){const target=document.createElement("small");target.className="question-target-meta";target.textContent=`Ziel: ${q.targetLocationName} · ${q.targetState||""}`;meta.append(document.createElement("br"),target);}const actions=document.createElement("div");actions.className="question-item-actions";const edit=document.createElement("button");edit.textContent="Bearbeiten";edit.onclick=()=>editQuestion(q);const del=document.createElement("button");del.textContent="Löschen";del.className="delete-question";del.onclick=()=>deleteQuestion(q);actions.append(edit,del);card.append(title,meta,actions);list.append(card);});
+  const matchingQuestions=questionStore.questions.filter(q=>
+    (!selectedCategory||q.category===selectedCategory)&&
+    (!term||(q.text+" "+q.category).toLocaleLowerCase("de-DE").includes(term))
+  );
+  const categoriesToShow=selectedCategory?[selectedCategory]:questionStore.categories;
+  let renderedCount=0;
+  categoriesToShow.forEach(categoryName=>{
+    const questions=matchingQuestions.filter(q=>q.category===categoryName);
+    if(!questions.length)return;
+    const group=document.createElement("section");group.className="question-category-group";
+    const heading=document.createElement("div");heading.className="question-category-heading";
+    const name=document.createElement("h4");name.textContent=categoryName;
+    const count=document.createElement("span");count.className="question-category-count";
+    const totalInCategory=questionStore.questions.filter(q=>q.category===categoryName).length;
+    count.textContent=`${totalInCategory} ${totalInCategory===1?"Frage":"Fragen"}`;
+    heading.append(name,count);group.append(heading);
+    questions.forEach(q=>{
+      const card=document.createElement("article");card.className="question-item";
+      const title=document.createElement("strong");title.textContent=q.text;
+      const meta=document.createElement("div");meta.className="question-meta";
+      meta.textContent=labels[q.type]||q.type;
+      if(q.type==="map"&&q.targetLocationName){
+        const target=document.createElement("small");target.className="question-target-meta";
+        target.textContent=`Ziel: ${q.targetLocationName} · ${q.targetState||""}`;
+        meta.append(document.createElement("br"),target);
+      }
+      const actions=document.createElement("div");actions.className="question-item-actions";
+      const edit=document.createElement("button");edit.textContent="Bearbeiten";edit.onclick=()=>editQuestion(q);
+      const del=document.createElement("button");del.textContent="Löschen";del.className="delete-question";del.onclick=()=>deleteQuestion(q);
+      actions.append(edit,del);card.append(title,meta,actions);group.append(card);renderedCount++;
+    });
+    list.append(group);
+  });
+  if(!renderedCount){
+    const p=document.createElement("p");p.className="empty-state";
+    p.textContent="Noch keine passenden Fragen gespeichert.";list.append(p);
+  }
 }
 async function loadQuestionStore(){try{questionStore=await questionApi("/api/master/questions");await loadQuestionTargetLocations();renderQuestionStore();syncQuestionTypeFields();}catch(e){setQuestionMessage(e.message,"error");}}
 function resetQuestionForm(){$("questionForm").reset();$("editingQuestionId").value="";$("questionFormTitle").textContent="Neue Frage anlegen";renderMapTargetCities();syncQuestionTypeFields();setQuestionMessage("");}
