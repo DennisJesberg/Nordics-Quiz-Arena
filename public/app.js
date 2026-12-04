@@ -718,6 +718,8 @@ function syncQuestionTypeFields() {
   $("questionAnswerWrap").classList.toggle("hidden", isMap);
   $("questionAnswer").required = !isMap;
 }
+const expandedQuestionCategories = new Set();
+
 function renderQuestionStore() {
   const cat=$("questionCategory"), filter=$("questionCategoryFilter");
   const selected=cat.value, filterSelected=filter.value;
@@ -746,12 +748,27 @@ function renderQuestionStore() {
     const questions=matchingQuestions.filter(q=>q.category===categoryName);
     if(!questions.length)return;
     const group=document.createElement("section");group.className="question-category-group";
-    const heading=document.createElement("div");heading.className="question-category-heading";
-    const name=document.createElement("h4");name.textContent=categoryName;
+    const heading=document.createElement("button");heading.type="button";heading.className="question-category-heading";
+    heading.setAttribute("aria-expanded", expandedQuestionCategories.has(categoryName) ? "true" : "false");
+    const titleWrap=document.createElement("span");titleWrap.className="question-category-title";
+    const name=document.createElement("span");name.className="question-category-name";name.textContent=categoryName;
     const count=document.createElement("span");count.className="question-category-count";
     const totalInCategory=questionStore.questions.filter(q=>q.category===categoryName).length;
     count.textContent=`${totalInCategory} ${totalInCategory===1?"Frage":"Fragen"}`;
-    heading.append(name,count);group.append(heading);
+    const indicator=document.createElement("span");indicator.className="question-category-indicator";
+    indicator.textContent=expandedQuestionCategories.has(categoryName)?"−":"+";
+    titleWrap.append(name,count);heading.append(titleWrap,indicator);
+    const questionList=document.createElement("div");questionList.className="question-category-questions";
+    questionList.hidden=!expandedQuestionCategories.has(categoryName);
+    heading.onclick=()=>{
+      if(expandedQuestionCategories.has(categoryName))expandedQuestionCategories.delete(categoryName);
+      else expandedQuestionCategories.add(categoryName);
+      const isOpen=expandedQuestionCategories.has(categoryName);
+      questionList.hidden=!isOpen;
+      heading.setAttribute("aria-expanded",isOpen?"true":"false");
+      indicator.textContent=isOpen?"−":"+";
+    };
+    group.append(heading,questionList);
     questions.forEach(q=>{
       const card=document.createElement("article");card.className="question-item";
       const title=document.createElement("strong");title.textContent=q.text;
@@ -765,7 +782,7 @@ function renderQuestionStore() {
       const actions=document.createElement("div");actions.className="question-item-actions";
       const edit=document.createElement("button");edit.textContent="Bearbeiten";edit.onclick=()=>editQuestion(q);
       const del=document.createElement("button");del.textContent="Löschen";del.className="delete-question";del.onclick=()=>deleteQuestion(q);
-      actions.append(edit,del);card.append(title,meta,actions);group.append(card);renderedCount++;
+      actions.append(edit,del);card.append(title,meta,actions);questionList.append(card);renderedCount++;
     });
     list.append(group);
   });

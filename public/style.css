@@ -349,3 +349,50 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .question-category-group .question-item {
   margin-left: 12px;
 }
+
+/* V1.6.32 – Kategorien in der Fragenbibliothek aufklappbar */
+.question-category-heading {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+.question-category-heading:hover {
+  background: rgba(255,255,255,.10);
+}
+.question-category-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.question-category-name {
+  color: #f4f4f4;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.question-category-indicator {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.question-category-questions[hidden] {
+  display: none !important;
+}
+.question-category-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+}
+.question-category-questions .question-item {
+  margin-left: 12px;
+}

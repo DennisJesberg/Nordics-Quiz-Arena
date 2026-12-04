@@ -126,20 +126,26 @@ V1.6.26: Ergänzt eine rote, deutlich sichtbare deutsche Außengrenze und dezent
 V1.6.26: Kartenansicht etwas näher herangezoomt (fitBounds maxZoom 7, Innenabstand 8 px). Bundesländer-Innengrenzen werden nicht mehr angezeigt; nur die rote deutsche Außengrenze bleibt sichtbar. Karte bleibt fest und nicht zoombar.
 
 
-## V1.6.31 – Master spielt mit
+## V1.6.32 – Master spielt mit
 - Master kann einen eigenen Spielernamen festlegen und als Spieler teilnehmen.
 - Der Master belegt einen der regulären Spielerplätze und erscheint in Lobby sowie Rangliste.
 - Antworten des Masters laufen über denselben Antwort- und Bewertungspfad wie bei anderen Spielern.
 - Master-Steuerung und Spielerrolle bleiben getrennt.
 
 
-## V1.6.31 – Antworten farbig markieren
+## V1.6.32 – Antworten farbig markieren
 - Ausgewählte Antwort wird rot hervorgehoben.
 - Nach Auswertung wird die richtige Antwort grün markiert.
 - Eine falsch gewählte Antwort bleibt rot markiert.
 
 
-## V1.6.31 – Fragen nach Kategorien
+## V1.6.32 – Fragen nach Kategorien
 - Fragenbibliothek gruppiert gespeicherte Fragen nach Kategorie.
 - Jede Kategorie zeigt die Gesamtzahl ihrer gespeicherten Fragen.
 - Suche und Kategorienfilter bleiben erhalten.
+
+
+## V1.6.32 – Aufklappbare Fragenkategorien
+- Fragen bleiben zunächst verborgen.
+- Klick auf eine Kategorie (z. B. Allgemeinwissen) klappt deren Fragen auf bzw. zu.
+- Fragenanzahl je Kategorie bleibt sichtbar.
