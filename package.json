@@ -1,6 +1,6 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.37",
+  "version": "1.6.38",
   "private": true,
   "description": "Nordic Quiz Arena \u2013 Spieleransicht mit Frage rechts neben der Spielerlobby",
   "main": "server.js",

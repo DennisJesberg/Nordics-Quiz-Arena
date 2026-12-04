@@ -140,6 +140,7 @@ $("create").onclick = async () => {
     if (result?.error) { alert(result.error); return; }
     updateMasterDashboard(result.room);
     loadReleaseQuestionChoices();
+    loadPreparedQuizChoices();
   });
 };
 
@@ -166,6 +167,29 @@ async function loadReleaseQuestionChoices() {
     $("releaseQuestionInfo").textContent = error.message;
   }
 }
+async function loadPreparedQuizChoices(){
+  const select=$("preparedQuizSelect"); if(!select)return;
+  try{const r=await fetch("/api/master/quiz-plans");const data=await r.json();if(!r.ok)throw new Error(data.error||"Quizabende konnten nicht geladen werden.");select.innerHTML='<option value="">Quizabend auswählen …</option>'; (data.quizPlans||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;select.append(o);});}
+  catch(e){$("preparedQuizInfo").textContent=e.message;}
+}
+$("loadPreparedQuiz")?.addEventListener("click",()=>{
+  const planId=$("preparedQuizSelect").value;if(!planId){$("preparedQuizInfo").textContent="Bitte zuerst einen Quizabend auswählen.";return;}
+  socket.emit("host:load-quiz-plan",{code,planId},result=>{
+    if(result?.error){$("preparedQuizInfo").textContent=result.error;return;}
+    if(result?.room)updateMasterDashboard(result.room);
+    $("preparedQuizInfo").textContent=`„${result.planName}“ übernommen: ${result.roundCount} Runden und ${result.questionCount} Fragen. Beim Quizstart läuft alles automatisch.`;
+    $("questionToRelease").disabled=true;$("releaseNextQuestion").disabled=true;
+  });
+});
+function showRoundAnnouncement(data){
+  const overlay=$("roundAnnouncement");if(!overlay)return;
+  $("roundAnnouncementKicker").textContent=`RUNDE ${data.roundNumber} / ${data.totalRounds}`;
+  $("roundAnnouncementTitle").textContent=String(data.title||data.roundName||"").toLocaleUpperCase("de-DE");
+  overlay.classList.remove("hidden");
+  const end=Number(data.endsAt)||Date.now()+5000;
+  const tick=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));$("roundAnnouncementCountdown").textContent=String(left);if(left>0)requestAnimationFrame(()=>setTimeout(tick,200));else overlay.classList.add("hidden");};tick();
+}
+
 let selectedPlayerAnswer = "";
 let selectedPlayerQuestionId = "";
 let playerAnswerMap = null;
@@ -417,7 +441,7 @@ function renderQuizControls(quiz) {
   if ($("pauseQuiz")) $("pauseQuiz").disabled = status !== "running";
   if ($("resumeQuiz")) $("resumeQuiz").disabled = status !== "paused";
   if ($("endQuiz")) $("endQuiz").disabled = status !== "running" && status !== "paused";
-  if ($("releaseNextQuestion")) $("releaseNextQuestion").disabled = status !== "running" || !$("questionToRelease")?.value || latestRoom?.currentQuestion?.status === "active";
+  if ($("releaseNextQuestion")) $("releaseNextQuestion").disabled = status !== "running" || !$("questionToRelease")?.value || latestRoom?.currentQuestion?.status === "active" || Boolean(latestRoom?.preparedQuiz);
   if (role === "player" && $("playerQuizStatus")) {
     $("playerQuizStatus").textContent = `Quizstatus: ${labels[status] || labels.lobby}`;
     $("playerStatus").textContent = status === "running"
@@ -608,6 +632,8 @@ socket.on("room:update", room => {
   }
 });
 
+socket.on("quiz:round-announcement", data => showRoundAnnouncement(data));
+socket.on("quiz:plan-error", data => { if($("preparedQuizInfo")) $("preparedQuizInfo").textContent=data?.message||"Fehler im vorbereiteten Quizabend."; });
 socket.on("quiz:question", question => { if (role === "player" || (role === "host" && masterPlayerId)) renderCurrentQuestion(question); });
 socket.on("quiz:question-ended", () => { if (latestRoom?.currentQuestion && (role === "player" || (role === "host" && masterPlayerId))) { latestRoom.currentQuestion.status = "time_up"; renderCurrentQuestion(latestRoom.currentQuestion); } });
 

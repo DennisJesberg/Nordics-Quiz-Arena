@@ -87,6 +87,7 @@
               <div class="control-main">
                 <div class="question-stack"><span>?</span></div>
                 <div class="quiz-control-status"><span id="quizStatusDot" class="quiz-status-dot"></span><strong id="quizStatusText">Lobby – Quiz noch nicht gestartet</strong></div>
+                <div class="prepared-quiz-load"><label for="preparedQuizSelect">Vorbereiteten Quizabend laden</label><select id="preparedQuizSelect"><option value="">Quizabend auswählen …</option></select><button id="loadPreparedQuiz" class="secondary">Quizabend übernehmen</button><p id="preparedQuizInfo" class="form-help">Optional: Ein gespeicherter Quizabend startet die Runden und Fragen automatisch in deiner festgelegten Reihenfolge.</p></div>
                 <div class="quiz-control-actions">
                   <button id="startQuiz" class="start-quiz">▶ Quiz starten</button>
                   <button id="pauseQuiz" class="secondary" disabled>Ⅱ Quiz pausieren</button>
@@ -325,6 +326,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=1.6.36"></script>
+  <script src="/app.js?v=1.6.38"></script>
+<div id="roundAnnouncement" class="round-announcement hidden" role="status" aria-live="assertive"><div class="round-announcement-panel"><span id="roundAnnouncementKicker">RUNDE 1</span><strong id="roundAnnouncementTitle">ALLGEMEINWISSEN</strong><span>Die nächste Runde beginnt</span><div class="round-announcement-countdown" id="roundAnnouncementCountdown">5</div></div></div>
 </body>
 </html>

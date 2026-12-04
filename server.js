@@ -122,7 +122,50 @@ function scheduleQuestionTimer(room) {
     }
     io.to(room.code).emit("quiz:question-ended", { reason: "time_up" });
     io.to(room.code).emit("room:update", roomView(room));
+    if (room.preparedQuiz) room.autoAdvanceTimer=setTimeout(()=>{room.autoAdvanceTimer=null;advancePreparedQuiz(room);},1500);
   }, delay);
+}
+function clearPreparedTimers(room) {
+  if (room.announcementTimer) clearTimeout(room.announcementTimer);
+  if (room.autoAdvanceTimer) clearTimeout(room.autoAdvanceTimer);
+  room.announcementTimer = null;
+  room.autoAdvanceTimer = null;
+}
+function releasePreparedQuestion(room) {
+  const plan = room.preparedQuiz;
+  if (!plan || room.quiz?.status !== "running") return;
+  const round = plan.rounds[plan.roundIndex];
+  const questionId = round?.questionIds?.[plan.questionIndex];
+  const store = readQuestionStore();
+  const q = (store.questions || []).find(item => String(item.id) === String(questionId));
+  if (!q) {
+    io.to(room.code).emit("quiz:plan-error", { message: "Eine vorbereitete Frage wurde nicht gefunden. Bitte Quizabend prüfen." });
+    return;
+  }
+  const answerTime = Math.max(1, Math.min(20, Number(room.settings?.answerTime) || 20));
+  room.currentQuestion = { id:q.id, text:q.text, type:q.type, category:q.category||"Allgemein", options:Array.isArray(q.options)?q.options:[], answer:q.answer, targetLocationId:q.targetLocationId, targetLocationName:q.targetLocationName, targetLat:q.targetLat, targetLng:q.targetLng, answerTime, startedAt:Date.now(), endsAt:Date.now()+answerTime*1000, status:"active" };
+  for (const player of room.players.values()) { player.answerSubmitted=false; player.submittedAnswer=null; player.answerQuestionId=q.id; player.lastQuestionPoints=0; }
+  scheduleQuestionTimer(room);
+  io.to(room.code).emit("quiz:question", publicQuestion(room.currentQuestion));
+  io.to(room.code).emit("room:update", roomView(room));
+}
+function announcePreparedRound(room) {
+  const plan=room.preparedQuiz;
+  if (!plan || room.quiz?.status !== "running") return;
+  const round=plan.rounds[plan.roundIndex];
+  if (!round) { room.quiz.status="ended"; room.quiz.endedAt=new Date().toISOString(); io.to(room.code).emit("quiz:status",{status:"ended"}); io.to(room.code).emit("room:update",roomView(room)); return; }
+  const title=String(round.category||round.name||"Nächste Runde");
+  const payload={title,roundName:round.name,roundNumber:plan.roundIndex+1,totalRounds:plan.rounds.length,durationMs:5000,endsAt:Date.now()+5000};
+  io.to(room.code).emit("quiz:round-announcement",payload);
+  room.announcementTimer=setTimeout(()=>{room.announcementTimer=null;releasePreparedQuestion(room);},5000);
+}
+function advancePreparedQuiz(room) {
+  const plan=room.preparedQuiz;
+  if (!plan || room.quiz?.status !== "running") return;
+  const round=plan.rounds[plan.roundIndex];
+  plan.questionIndex++;
+  if (plan.questionIndex >= (round?.questionIds?.length||0)) { plan.roundIndex++; plan.questionIndex=0; announcePreparedRound(room); }
+  else releasePreparedQuestion(room);
 }
 function roomView(room) {
   return {
@@ -131,6 +174,7 @@ function roomView(room) {
     settings: room.settings || { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
     quiz: room.quiz || { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
     currentQuestion: room.currentQuestion ? publicQuestion(room.currentQuestion) : null,
+    preparedQuiz: room.preparedQuiz ? { planName: room.preparedQuiz.name, roundIndex: room.preparedQuiz.roundIndex, questionIndex: room.preparedQuiz.questionIndex } : null,
     players: [...room.players.entries()].map(([id, player]) => ({
       id,
       name: player.name,
@@ -449,7 +493,10 @@ app.post("/api/rooms", requireMaster, (req, res) => {
     settings: { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
     quiz: { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
     players: new Map(),
-    removedNames: new Set()
+    removedNames: new Set(),
+    preparedQuiz: null,
+    announcementTimer: null,
+    autoAdvanceTimer: null
   };
   rooms.set(code, room);
   res.json({
@@ -618,6 +665,22 @@ io.on("connection", socket => {
     io.to(roomCode).emit("room:update", roomView(room));
   });
 
+  socket.on("host:load-quiz-plan", ({ code, planId } = {}, callback = () => {}) => {
+    if (!sess?.isMaster) return callback({error:"Master-Anmeldung erforderlich."});
+    const roomCode=String(code||socket.data.hostCode||"").toUpperCase();
+    const room=rooms.get(roomCode); if(!room) return callback({error:"Lobby nicht gefunden."});
+    if(room.quiz?.status!=="lobby") return callback({error:"Ein Quizabend kann nur in einer neuen Lobby geladen werden."});
+    const store=readQuestionStore(); const plan=(store.quizPlans||[]).find(p=>String(p.id)===String(planId));
+    if(!plan) return callback({error:"Der gespeicherte Quizabend wurde nicht gefunden."});
+    const rounds=(plan.rounds||[]).map(r=>({id:r.id,name:r.name,category:r.category||r.name,questionIds:Array.isArray(r.questionIds)?r.questionIds:[]})).filter(r=>r.questionIds.length);
+    if(!rounds.length) return callback({error:"Dieser Quizabend enthält noch keine Fragen."});
+    const known=new Set((store.questions||[]).map(q=>String(q.id)));
+    if(rounds.some(r=>r.questionIds.some(id=>!known.has(String(id))))) return callback({error:"Mindestens eine vorbereitete Frage fehlt in der Fragenbibliothek."});
+    clearPreparedTimers(room); room.preparedQuiz={id:plan.id,name:plan.name,rounds,roundIndex:0,questionIndex:0};
+    callback({ok:true,planName:plan.name,roundCount:rounds.length,questionCount:rounds.reduce((n,r)=>n+r.questionIds.length,0),room:roomView(room)});
+    io.to(roomCode).emit("room:update",roomView(room));
+  });
+
   socket.on("host:quiz-control", ({ code, action } = {}, callback = () => {}) => {
     if (!sess?.isMaster) return callback({ error: "Master-Anmeldung erforderlich." });
     const roomCode = String(code || socket.data.hostCode || "").toUpperCase();
@@ -629,6 +692,7 @@ io.on("connection", socket => {
     if (action === "start") {
       if (room.quiz.status !== "lobby") return callback({ error: "Das Quiz wurde bereits gestartet." });
       room.quiz = { status: "running", startedAt: now, pausedAt: null, endedAt: null };
+      if (room.preparedQuiz) { room.preparedQuiz.roundIndex=0; room.preparedQuiz.questionIndex=0; announcePreparedRound(room); }
     } else if (action === "pause") {
       if (room.quiz.status !== "running") return callback({ error: "Das Quiz läuft momentan nicht." });
       room.quiz.status = "paused";
@@ -651,6 +715,7 @@ io.on("connection", socket => {
       if (room.quiz.status === "lobby" || room.quiz.status === "ended") return callback({ error: "Es läuft kein Quiz, das beendet werden kann." });
       room.quiz.status = "ended";
       room.quiz.endedAt = now;
+      clearPreparedTimers(room);
       stopQuestionTimer(room);
       if (room.currentQuestion?.status === "active") { room.currentQuestion.status = "cancelled"; room.currentQuestion.endsAt = null; }
       room.quiz.pausedAt = null;
@@ -670,6 +735,7 @@ io.on("connection", socket => {
     const room = rooms.get(roomCode);
     if (!room) return callback({ error: "Lobby nicht gefunden." });
     if (room.quiz?.status !== "running") return callback({ error: "Das Quiz muss laufen, bevor eine Frage freigegeben werden kann." });
+    if (room.preparedQuiz) return callback({ error: "Ein vorbereiteter Quizabend steuert die Fragen automatisch." });
     if (room.currentQuestion?.status === "active") return callback({ error: "Die aktuelle Frage läuft noch. Bitte erst den Countdown abwarten." });
     const store = readQuestionStore();
     const q = (store.questions || []).find(item => String(item.id) === String(questionId));

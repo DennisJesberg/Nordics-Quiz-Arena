@@ -168,3 +168,12 @@ V1.6.26: Kartenansicht etwas näher herangezoomt (fitBounds maxZoom 7, Innenabst
 - Der eingegebene Quizabendname bleibt erhalten, wenn Runden hinzugefügt, sortiert oder bearbeitet werden.
 - Beim Wechsel zwischen gespeicherten Quizabenden wird der jeweilige Name korrekt ins Eingabefeld geladen.
 - Grundlage bleibt V1.6.34 NAVFIX einschließlich der Master-Teilnahme aus V1.6.29.
+
+
+## V1.6.38 – Vorbereiteter Quizabend im Livebetrieb
+- Master kann in der Quizsteuerung einen gespeicherten Quizabend laden.
+- Beim Quizstart wird die erste Überkategorie für alle verbundenen Clients synchron angekündigt (5 Sekunden).
+- Anschließend startet die erste Frage automatisch.
+- Nach Ablauf jeder Frage wird automatisch die nächste vorbereitete Frage freigegeben; nach der letzten Frage einer Runde folgt die nächste Rundenankündigung.
+- Nach der letzten vorbereiteten Frage endet das Quiz automatisch.
+- Manuelle Fragenfreigabe bleibt für Räume ohne geladenen Quizabend verfügbar.
