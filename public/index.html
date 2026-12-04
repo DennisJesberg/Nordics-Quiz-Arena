@@ -100,6 +100,7 @@
                   <p id="releaseQuestionInfo" class="form-help">Wähle eine gespeicherte Frage aus.</p>
                 </div>
                 <p id="quizControlMessage" class="form-help" aria-live="polite">Der Quizstatus wird für alle Spieler synchron angezeigt.</p>
+                <div id="masterPlayerQuestionSlot" class="master-player-question-slot"></div>
               </div>
               <div class="master-shortcuts">
                 <button disabled>＋<small>Fragen<br>verwalten</small></button>
@@ -112,6 +113,9 @@
               <h3>⚙ Spiel-Einstellungen</h3>
               <div class="setting-line"><label for="dashMax">Max. Spieler</label><div class="stepper"><button id="maxMinus" type="button">−</button><strong id="dashMaxVal">20</strong><button id="maxPlus" type="button">＋</button></div></div>
               <div class="setting-line"><label for="masterPlays">Master spielt mit</label><input id="masterPlays" type="checkbox" checked></div>
+              <div class="setting-line master-player-name-line"><label for="masterPlayerName">Eigener Spielername</label><input id="masterPlayerName" maxlength="20" placeholder="Name für die Rangliste"></div>
+              <button id="masterJoinAsPlayer" class="secondary" type="button">Als Spieler teilnehmen</button>
+              <p id="masterPlayerMessage" class="form-help" aria-live="polite">Der Master belegt dabei einen regulären Spielerplatz.</p>
               <div class="setting-line"><label for="answerTime">Antwortzeit (Sek.)</label><div class="stepper"><button id="timeMinus" type="button">−</button><strong id="timeVal">20</strong><button id="timePlus" type="button">＋</button></div></div>
               <div class="setting-line"><label for="points">Punkte pro Frage</label><div class="stepper"><button id="pointsMinus" type="button">−</button><strong id="pointsVal">100</strong><button id="pointsPlus" type="button">＋</button></div></div>
             </section>

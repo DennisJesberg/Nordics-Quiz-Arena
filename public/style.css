@@ -285,3 +285,9 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 #playerAnswerMap{height:310px;width:100%;border:1px solid #a8a8ad;border-radius:14px;overflow:hidden;background:#171719;z-index:1}
 .map-answer-status{margin:8px 0;color:#ff737d;font-weight:700}
 @media(max-width:700px){#playerAnswerMap{height:280px}}
+
+/* V1.6.29 – Master nimmt als regulärer Spieler teil */
+.master-player-name-line input { min-width: 0; width: 100%; max-width: 220px; }
+.master-player-question-slot { margin-top: 16px; }
+.master-player-question-slot .player-question-card { display: block; width: 100%; margin: 0; }
+.master-player-question-slot .player-question-card.hidden { display: none; }

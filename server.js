@@ -134,6 +134,7 @@ function roomView(room) {
     players: [...room.players.entries()].map(([id, player]) => ({
       id,
       name: player.name,
+      isMasterPlayer: Boolean(player.isMasterPlayer),
       connected: player.connected,
       points: Number.isFinite(Number(player.points)) ? Number(player.points) : 0,
       answered: Boolean(player.answerSubmitted && player.answerQuestionId === room.currentQuestion?.id),
@@ -460,6 +461,36 @@ io.on("connection", socket => {
     io.to(room.code).emit("room:update", roomView(room));
   });
 
+  socket.on("host:join-as-player", ({ code, name } = {}, callback = () => {}) => {
+    if (!sess?.isMaster) return callback({ error: "Master-Anmeldung erforderlich." });
+    const roomCode = String(code || socket.data.hostCode || "").toUpperCase().trim();
+    const room = rooms.get(roomCode);
+    if (!room) return callback({ error: "Lobby nicht gefunden." });
+    if (room.settings?.masterPlays === false) return callback({ error: "Die Master-Teilnahme ist in den Spieleinstellungen ausgeschaltet." });
+    const cleanName = String(name || "").trim().replace(/\s+/g, " ");
+    if (cleanName.length < 2 || cleanName.length > 20) return callback({ error: "Der Spielername muss 2 bis 20 Zeichen lang sein." });
+    const normalized = normalizeName(cleanName);
+    const existing = [...room.players.entries()].find(([id, player]) => id !== socket.data.playerId && normalizeName(player.name) === normalized);
+    if (existing) return callback({ error: "Dieser Spielername ist bereits vergeben." });
+    let playerId = socket.data.playerId;
+    let player = playerId ? room.players.get(playerId) : null;
+    if (player && player.isMasterPlayer) {
+      player.name = cleanName;
+      player.connected = true;
+      player.socketId = socket.id;
+    } else {
+      if (room.players.size >= room.maxPlayers) return callback({ error: "Die Lobby ist voll. Der Master benötigt einen der freien Spielerplätze." });
+      playerId = crypto.randomUUID();
+      player = { name: cleanName, connected: true, socketId: socket.id, points: 0, answerSubmitted: false, submittedAnswer: null, answerQuestionId: null, lastQuestionPoints: 0, isMasterPlayer: true };
+      room.players.set(playerId, player);
+    }
+    socket.data.roomCode = roomCode;
+    socket.data.playerId = playerId;
+    socket.join(roomCode);
+    callback({ ok: true, playerId, room: roomView(room) });
+    io.to(roomCode).emit("room:update", roomView(room));
+  });
+
   socket.on("player:join", ({ code, name } = {}, callback = () => {}) => {
     const roomCode = String(code || "").toUpperCase().trim();
     const cleanName = String(name || "").trim().replace(/\s+/g, " ");
@@ -643,6 +674,11 @@ io.on("connection", socket => {
       answerTime: Math.max(1, Math.min(20, parseInt(next.answerTime, 10) || 20)),
       pointsPerQuestion: Math.max(1, Math.min(1000, parseInt(next.pointsPerQuestion, 10) || 100))
     };
+    if (!room.settings.masterPlays) {
+      for (const [id, player] of room.players.entries()) {
+        if (player.isMasterPlayer) { room.players.delete(id); if (socket.data.playerId === id) { socket.data.playerId = null; socket.data.roomCode = null; } }
+      }
+    }
     callback({ ok: true, room: roomView(room) });
     io.to(roomCode).emit("room:update", roomView(room));
   });

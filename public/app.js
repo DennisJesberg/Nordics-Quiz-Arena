@@ -4,6 +4,7 @@ const socket = io();
 let code = "";
 let role = "";
 let currentPlayerName = "";
+let masterPlayerId = null;
 let latestRoom = null;
 let questionTimerInterval = null;
 
@@ -30,7 +31,7 @@ function renderPlayers(players, list, isMaster = false) {
     state.className = `player-state ${player.connected ? "online-text" : "offline-text"}`;
     state.textContent = player.connected ? "Online" : "Offline";
     li.append(status, avatar, name, state);
-    if (isMaster) {
+    if (isMaster && !player.isMasterPlayer) {
       const remove = document.createElement("button");
       remove.className = "remove";
       remove.type = "button";
@@ -444,6 +445,19 @@ function updateMasterDashboard(room) {
   $("timeVal").textContent = room.settings?.answerTime ?? 20;
   $("pointsVal").textContent = room.settings?.pointsPerQuestion ?? 100;
   renderPlayers(room.players, $("dashboardPlayers"), true);
+  const masterPlayer = room.players.find(player => player.isMasterPlayer);
+  masterPlayerId = masterPlayer?.id || null;
+  if (masterPlayer) {
+    currentPlayerName = masterPlayer.name;
+    $("masterPlayerName").value = masterPlayer.name;
+    $("masterPlayerMessage").textContent = `Du spielst als ${masterPlayer.name} mit und belegst einen Spielerplatz.`;
+    $("masterPlayerQuestionSlot").appendChild($("playerQuestionPanel"));
+    $("playerQuestionPanel").classList.remove("hidden");
+    renderCurrentQuestion(room.currentQuestion);
+  } else {
+    $("masterPlayerMessage").textContent = room.settings?.masterPlays === false ? "Master-Teilnahme ist ausgeschaltet." : "Trage deinen Namen ein und klicke auf „Als Spieler teilnehmen“.";
+    $("playerQuestionPanel").classList.add("hidden");
+  }
   $("masterEmpty").classList.toggle("hidden", room.players.length > 0);
 }
 function saveMasterSettings() {
@@ -458,6 +472,16 @@ function saveMasterSettings() {
   });
 }
 $("masterPlays").onchange = saveMasterSettings;
+$("masterJoinAsPlayer").onclick = () => {
+  const name = $("masterPlayerName").value.trim();
+  socket.emit("host:join-as-player", { code, name }, result => {
+    if (result?.error) { $("masterPlayerMessage").textContent = result.error; return; }
+    masterPlayerId = result.playerId;
+    currentPlayerName = name;
+    updateMasterDashboard(result.room);
+    $("masterPlayerMessage").textContent = `Du nimmst als ${name} teil.`;
+  });
+};
 $("startQuiz").onclick = () => sendQuizControl("start");
 $("pauseQuiz").onclick = () => sendQuizControl("pause");
 $("resumeQuiz").onclick = () => sendQuizControl("resume");
@@ -572,8 +596,8 @@ socket.on("room:update", room => {
   }
 });
 
-socket.on("quiz:question", question => { if (role === "player") renderCurrentQuestion(question); });
-socket.on("quiz:question-ended", () => { if (latestRoom?.currentQuestion) { latestRoom.currentQuestion.status = "time_up"; renderCurrentQuestion(latestRoom.currentQuestion); } });
+socket.on("quiz:question", question => { if (role === "player" || (role === "host" && masterPlayerId)) renderCurrentQuestion(question); });
+socket.on("quiz:question-ended", () => { if (latestRoom?.currentQuestion && (role === "player" || (role === "host" && masterPlayerId))) { latestRoom.currentQuestion.status = "time_up"; renderCurrentQuestion(latestRoom.currentQuestion); } });
 
 socket.on("player:removed", data => {
   $("playerLobby").classList.add("hidden");
