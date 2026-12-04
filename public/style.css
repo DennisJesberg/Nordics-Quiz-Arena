@@ -430,3 +430,20 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
   padding: 2px 0 5px 12px;
 }
 .question-state-questions .question-item { margin-left: 0; }
+
+/* V1.6.34 – Quizabend- und Rundenverwaltung */
+.quiz-plan-grid { align-items: start; }
+.quiz-round-create { display:flex; gap:9px; margin-bottom:14px; }
+.quiz-round-create input { flex:1; min-width:0; }
+.quiz-round-list { display:flex; flex-direction:column; gap:12px; }
+.quiz-round-card { padding:13px; border:1px solid rgba(255,255,255,.14); border-radius:10px; background:rgba(255,255,255,.025); }
+.quiz-round-card.is-selected { border-color:#c83a4b; box-shadow:0 0 0 1px rgba(200,58,75,.18); }
+.quiz-round-card-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.quiz-round-card-head strong { font-size:1rem; }
+.quiz-round-question { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0 0; margin-top:9px; border-top:1px solid rgba(255,255,255,.09); }
+.quiz-round-question > span { min-width:0; }
+.quiz-round-question .question-item-actions { flex:0 0 auto; }
+.quiz-question-picker { margin-top:18px; }
+.quiz-question-picker .question-filters { display:flex; flex-wrap:wrap; gap:10px; }
+.quiz-question-picker .question-filters select { flex:1; min-width:180px; }
+@media(max-width:700px){.quiz-round-create{flex-direction:column}.quiz-round-question{align-items:flex-start;flex-direction:column}.quiz-round-card-head{align-items:flex-start;flex-direction:column}}

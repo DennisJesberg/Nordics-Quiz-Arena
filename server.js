@@ -151,9 +151,10 @@ function readQuestionStore() {
     if (!Array.isArray(store.categories)) store.categories = ["Allgemeinwissen", "Geografie", "Landwirtschaft", "Technik"];
     if (!Array.isArray(store.questions)) store.questions = [];
     if (!Array.isArray(store.locations)) store.locations = [];
+    if (!Array.isArray(store.quizPlans)) store.quizPlans = [];
     return store;
   } catch {
-    return { categories: ["Allgemeinwissen", "Geografie", "Landwirtschaft", "Technik"], questions: [], locations: [] };
+    return { categories: ["Allgemeinwissen", "Geografie", "Landwirtschaft", "Technik"], questions: [], locations: [], quizPlans: [] };
   }
 }
 function writeQuestionStore(store) {
@@ -322,6 +323,30 @@ app.delete("/api/master/locations/:id", requireMaster, async (req, res) => {
   res.json({ states: FEDERAL_STATES, locations: store.locations });
 });
 
+
+app.get("/api/master/quiz-plans", requireMaster, async (req, res) => {
+  let store = readQuestionStore();
+  store = await loadCloudStoreIfLocalQuestionsMissing(store);
+  res.json({ quizPlans: Array.isArray(store.quizPlans) ? store.quizPlans : [], questions: store.questions || [], categories: store.categories || [] });
+});
+app.post("/api/master/quiz-plans", requireMaster, async (req, res) => {
+  let store = readQuestionStore();
+  store = await loadCloudStoreIfLocalQuestionsMissing(store);
+  const plans = Array.isArray(req.body?.quizPlans) ? req.body.quizPlans : null;
+  if (!plans) return res.status(400).json({ error: "Ungültige Quizverwaltung." });
+  const clean = plans.map(plan => ({
+    id: String(plan.id || crypto.randomUUID()),
+    name: String(plan.name || "").trim().slice(0,80),
+    rounds: Array.isArray(plan.rounds) ? plan.rounds.map(round => ({
+      id: String(round.id || crypto.randomUUID()),
+      name: String(round.name || "").trim().slice(0,60),
+      questionIds: Array.isArray(round.questionIds) ? round.questionIds.map(String) : []
+    })).filter(round => round.name) : []
+  })).filter(plan => plan.name);
+  store.quizPlans = clean;
+  writeQuestionStore(store);
+  res.json({ quizPlans: clean });
+});
 app.get("/api/master/questions", requireMaster, async (req, res) => {
   let store = readQuestionStore();
   store = await loadCloudStoreIfLocalQuestionsMissing(store);

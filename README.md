@@ -126,32 +126,39 @@ V1.6.26: Ergänzt eine rote, deutlich sichtbare deutsche Außengrenze und dezent
 V1.6.26: Kartenansicht etwas näher herangezoomt (fitBounds maxZoom 7, Innenabstand 8 px). Bundesländer-Innengrenzen werden nicht mehr angezeigt; nur die rote deutsche Außengrenze bleibt sichtbar. Karte bleibt fest und nicht zoombar.
 
 
-## V1.6.33 – Master spielt mit
+## V1.6.34 – Master spielt mit
 - Master kann einen eigenen Spielernamen festlegen und als Spieler teilnehmen.
 - Der Master belegt einen der regulären Spielerplätze und erscheint in Lobby sowie Rangliste.
 - Antworten des Masters laufen über denselben Antwort- und Bewertungspfad wie bei anderen Spielern.
 - Master-Steuerung und Spielerrolle bleiben getrennt.
 
 
-## V1.6.33 – Antworten farbig markieren
+## V1.6.34 – Antworten farbig markieren
 - Ausgewählte Antwort wird rot hervorgehoben.
 - Nach Auswertung wird die richtige Antwort grün markiert.
 - Eine falsch gewählte Antwort bleibt rot markiert.
 
 
-## V1.6.33 – Fragen nach Kategorien
+## V1.6.34 – Fragen nach Kategorien
 - Fragenbibliothek gruppiert gespeicherte Fragen nach Kategorie.
 - Jede Kategorie zeigt die Gesamtzahl ihrer gespeicherten Fragen.
 - Suche und Kategorienfilter bleiben erhalten.
 
 
-## V1.6.33 – Aufklappbare Fragenkategorien
+## V1.6.34 – Aufklappbare Fragenkategorien
 - Fragen bleiben zunächst verborgen.
 - Klick auf eine Kategorie (z. B. Allgemeinwissen) klappt deren Fragen auf bzw. zu.
 - Fragenanzahl je Kategorie bleibt sichtbar.
 
 
-## V1.6.33 – Städteraten nach Bundesländern
+## V1.6.34 – Städteraten nach Bundesländern
 - Kartenfragen werden innerhalb ihrer Kategorie nach Bundesland gruppiert.
 - Jedes Bundesland ist aufklappbar und zeigt die Anzahl der Fragen.
 - Fragen ohne Bundesland werden unter „Bundesland nicht angegeben“ geführt.
+
+
+## V1.6.34 – Quizverwaltung Grundmodul
+- Quizabende anlegen, benennen, speichern und löschen.
+- Runden innerhalb eines Quizabends anlegen, umbenennen, löschen und sortieren.
+- Fragen aus der bestehenden Bibliothek einer Runde hinzufügen, entfernen und sortieren.
+- Quizpläne werden im bestehenden Fragenbibliotheks-Store mit Google-Drive-Synchronisierung gespeichert.

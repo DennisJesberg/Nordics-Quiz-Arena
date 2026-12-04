@@ -649,6 +649,11 @@ document.querySelectorAll(".nav-item").forEach(button => {
       setTimeout(initCityMap, 80);
       return;
     }
+    if (view === "rounds") {
+      $("navNotice").classList.add("hidden");
+      loadQuizPlans();
+      return;
+    }
     const labels = { control: "Spielsteuerung", rounds: "Quizrunden", players: "Spieler & Teams", stats: "Statistiken", settings: "Einstellungen", design: "Design & Sounds", security: "Sicherheit & Zugriff", export: "PDF & Export", system: "System & Wartung" };
     $("navNotice").textContent = `${labels[view]} – dieser Bereich wird in den nächsten Entwicklungsschritten eingerichtet.`;
     $("navNotice").classList.remove("hidden");
@@ -1062,6 +1067,108 @@ $("cityForm").addEventListener("submit", async event => {
     cityMessage(`${payload.name} wurde gespeichert. Die Fragenbibliothek bleibt erhalten (${data.questionCount} Fragen).`, "success");
   } catch (error) { cityMessage(error.message, "error"); }
 });
+
+
+// V1.6.34 – Quizabend- und Rundenverwaltung
+let quizPlans = [];
+let quizQuestions = [];
+let activeQuizPlanId = "";
+let activeQuizRoundId = "";
+function quizPlanMessage(message, kind="") {
+  const el=$("quizPlanMessage"); if(el){el.textContent=message;el.className="message"+(kind?` question-message-${kind}`:"");}
+}
+function activeQuizPlan(){return quizPlans.find(p=>p.id===activeQuizPlanId)||null;}
+function activeQuizRound(){const p=activeQuizPlan();return p?.rounds.find(r=>r.id===activeQuizRoundId)||null;}
+function renderQuizPlanSelect(){
+  const select=$("quizPlanSelect");select.innerHTML='<option value="">Quizabend auswählen …</option>';
+  quizPlans.forEach(plan=>{const o=document.createElement("option");o.value=plan.id;o.textContent=plan.name;select.append(o);});
+  select.value=activeQuizPlanId;
+}
+function renderRoundQuestionPicker(){
+  const category=$("roundQuestionCategory"), question=$("roundQuestionSelect");
+  const old=category.value;category.innerHTML='<option value="">Alle Kategorien</option>';
+  [...new Set(quizQuestions.map(q=>q.category))].sort((a,b)=>a.localeCompare(b,"de")).forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;category.append(o);});
+  category.value=old;
+  const round=activeQuizRound();question.innerHTML="";
+  if(!round){question.innerHTML='<option value="">Zuerst eine Runde auswählen …</option>';return;}
+  const existing=new Set(round.questionIds);
+  const available=quizQuestions.filter(q=>(!category.value||q.category===category.value)&&!existing.has(q.id));
+  question.innerHTML='<option value="">Frage auswählen …</option>';
+  available.forEach(q=>{const o=document.createElement("option");o.value=q.id;o.textContent=`${q.category} · ${q.text}`;question.append(o);});
+}
+function renderQuizRounds(){
+  const plan=activeQuizPlan(), list=$("quizRoundList");
+  $("quizPlanName").value=plan?.name||"";
+  list.innerHTML="";
+  if(!plan){list.innerHTML='<p class="empty-state">Erstelle oder wähle zuerst einen Quizabend.</p>';renderRoundQuestionPicker();return;}
+  if(!plan.rounds.length)list.innerHTML='<p class="empty-state">Noch keine Runden angelegt.</p>';
+  plan.rounds.forEach((round,index)=>{
+    const card=document.createElement("section");card.className="quiz-round-card";
+    const head=document.createElement("div");head.className="quiz-round-card-head";
+    const title=document.createElement("strong");title.textContent=round.name;
+    const count=document.createElement("span");count.className="question-category-count";count.textContent=`${round.questionIds.length} Fragen`;
+    const controls=document.createElement("div");controls.className="question-item-actions";
+    const choose=document.createElement("button");choose.textContent=activeQuizRoundId===round.id?"Ausgewählt":"Runde wählen";choose.onclick=()=>{activeQuizRoundId=round.id;renderQuizRounds();};
+    const up=document.createElement("button");up.textContent="↑";up.disabled=index===0;up.onclick=()=>{[plan.rounds[index-1],plan.rounds[index]]=[plan.rounds[index],plan.rounds[index-1]];renderQuizRounds();};
+    const down=document.createElement("button");down.textContent="↓";down.disabled=index===plan.rounds.length-1;down.onclick=()=>{[plan.rounds[index+1],plan.rounds[index]]=[plan.rounds[index],plan.rounds[index+1]];renderQuizRounds();};
+    const rename=document.createElement("button");rename.textContent="Umbenennen";rename.onclick=()=>{const name=prompt("Neuer Rundenname:",round.name);if(name&&name.trim()){round.name=name.trim().slice(0,60);renderQuizRounds();}};
+    const remove=document.createElement("button");remove.textContent="Löschen";remove.className="delete-question";remove.onclick=()=>{if(!confirm(`Runde „${round.name}“ löschen?`))return;plan.rounds=plan.rounds.filter(x=>x.id!==round.id);if(activeQuizRoundId===round.id)activeQuizRoundId="";renderQuizRounds();};
+    controls.append(choose,up,down,rename,remove);head.append(title,count,controls);card.append(head);
+    if(activeQuizRoundId===round.id)card.classList.add("is-selected");
+    round.questionIds.forEach((id,qIndex)=>{
+      const q=quizQuestions.find(x=>x.id===id);if(!q)return;
+      const row=document.createElement("div");row.className="quiz-round-question";
+      const text=document.createElement("span");text.textContent=`${qIndex+1}. ${q.text}`;
+      const actions=document.createElement("div");actions.className="question-item-actions";
+      const qUp=document.createElement("button");qUp.textContent="↑";qUp.disabled=qIndex===0;qUp.onclick=()=>{[round.questionIds[qIndex-1],round.questionIds[qIndex]]=[round.questionIds[qIndex],round.questionIds[qIndex-1]];renderQuizRounds();};
+      const qDown=document.createElement("button");qDown.textContent="↓";qDown.disabled=qIndex===round.questionIds.length-1;qDown.onclick=()=>{[round.questionIds[qIndex+1],round.questionIds[qIndex]]=[round.questionIds[qIndex],round.questionIds[qIndex+1]];renderQuizRounds();};
+      const del=document.createElement("button");del.textContent="Entfernen";del.className="delete-question";del.onclick=()=>{round.questionIds=round.questionIds.filter(x=>x!==id);renderQuizRounds();};
+      actions.append(qUp,qDown,del);row.append(text,actions);card.append(row);
+    });
+    list.append(card);
+  });
+  renderRoundQuestionPicker();
+}
+async function loadQuizPlans(){
+  try{
+    const data=await questionApi("/api/master/quiz-plans");
+    quizPlans=data.quizPlans||[];quizQuestions=data.questions||[];
+    activeQuizPlanId=quizPlans[0]?.id||"";activeQuizRoundId=activeQuizPlan()?.rounds[0]?.id||"";
+    renderQuizPlanSelect();renderQuizRounds();quizPlanMessage("");
+  }catch(e){quizPlanMessage(e.message,"error");}
+}
+$("newQuizPlan").onclick=()=>{
+  const plan={id:crypto.randomUUID(),name:"Neuer Quizabend",rounds:[]};
+  quizPlans.push(plan);activeQuizPlanId=plan.id;activeQuizRoundId="";
+  renderQuizPlanSelect();renderQuizRounds();$("quizPlanName").focus();$("quizPlanName").select();
+};
+$("quizPlanSelect").onchange=()=>{activeQuizPlanId=$("quizPlanSelect").value;activeQuizRoundId=activeQuizPlan()?.rounds[0]?.id||"";renderQuizRounds();};
+$("saveQuizPlan").onclick=async()=>{
+  const plan=activeQuizPlan();if(!plan){quizPlanMessage("Bitte zuerst einen Quizabend erstellen.","error");return;}
+  plan.name=$("quizPlanName").value.trim();
+  if(!plan.name){quizPlanMessage("Bitte einen Namen für den Quizabend eingeben.","error");return;}
+  try{const data=await questionApi("/api/master/quiz-plans",{method:"POST",body:JSON.stringify({quizPlans})});quizPlans=data.quizPlans;renderQuizPlanSelect();renderQuizRounds();quizPlanMessage("Quizabend wurde gespeichert.","success");}
+  catch(e){quizPlanMessage(e.message,"error");}
+};
+$("deleteQuizPlan").onclick=()=>{
+  if(!activeQuizPlan())return;
+  if(!confirm(`Quizabend „${activeQuizPlan().name}“ löschen?`))return;
+  quizPlans=quizPlans.filter(p=>p.id!==activeQuizPlanId);activeQuizPlanId=quizPlans[0]?.id||"";activeQuizRoundId=activeQuizPlan()?.rounds[0]?.id||"";renderQuizPlanSelect();renderQuizRounds();quizPlanMessage("Quizabend gelöscht. Bitte Änderungen speichern.","success");
+};
+$("addQuizRound").onclick=()=>{
+  const plan=activeQuizPlan(),name=$("newRoundName").value.trim();
+  if(!plan){quizPlanMessage("Bitte zuerst einen Quizabend erstellen.","error");return;}
+  if(!name){quizPlanMessage("Bitte einen Namen für die Runde eingeben.","error");return;}
+  const round={id:crypto.randomUUID(),name:name.slice(0,60),questionIds:[]};plan.rounds.push(round);activeQuizRoundId=round.id;$("newRoundName").value="";renderQuizRounds();
+};
+$("roundQuestionCategory").onchange=renderRoundQuestionPicker;
+$("addQuestionToRound").onclick=()=>{
+  const round=activeQuizRound(),id=$("roundQuestionSelect").value;
+  if(!round){quizPlanMessage("Bitte zuerst eine Runde auswählen.","error");return;}
+  if(!id){quizPlanMessage("Bitte eine Frage auswählen.","error");return;}
+  if(!round.questionIds.includes(id))round.questionIds.push(id);
+  renderQuizRounds();quizPlanMessage("Frage zur Runde hinzugefügt. Quizabend anschließend speichern.","success");
+};
 
 const inviteMatch = location.pathname.match(/^\/join\/([A-Z0-9]+)/i);
 if (inviteMatch) { show("join"); $("roomCode").value = inviteMatch[1].toUpperCase(); }

@@ -202,6 +202,41 @@
           <p class="city-data-note">Die Orte werden zusammen mit der Fragenbibliothek gespeichert und über die bestehende Google-Drive-Synchronisierung gesichert. Kartenmaterial © OpenStreetMap-Mitwirkende.</p>
         </section>
 
+        
+        <section id="roundsView" class="questions-view hidden">
+          <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Quizverwaltung</h2><p>Quizabende vorbereiten, Runden anlegen und Fragen in deiner Reihenfolge zusammenstellen.</p></div></div>
+          <div class="question-manager-grid quiz-plan-grid">
+            <section class="question-panel">
+              <h3>Quizabend</h3>
+              <label>Name des Quizabends<input id="quizPlanName" maxlength="80" placeholder="z. B. Nordic Quizabend – Allgemeinwissen"></label>
+              <div class="question-form-actions">
+                <button id="newQuizPlan" class="primary" type="button">＋ Neuer Quizabend</button>
+                <button id="saveQuizPlan" class="secondary" type="button">Speichern</button>
+              </div>
+              <label>Gespeicherte Quizabende<select id="quizPlanSelect"><option value="">Quizabend auswählen …</option></select></label>
+              <button id="deleteQuizPlan" class="delete-question" type="button">Quizabend löschen</button>
+              <p id="quizPlanMessage" class="message" aria-live="polite"></p>
+            </section>
+            <section class="question-panel">
+              <h3>Runden des Quizabends</h3>
+              <div class="quiz-round-create">
+                <input id="newRoundName" maxlength="60" placeholder="Name der neuen Runde …">
+                <button id="addQuizRound" class="secondary" type="button">＋ Runde hinzufügen</button>
+              </div>
+              <div id="quizRoundList" class="quiz-round-list"><p class="empty-state">Erstelle oder wähle zuerst einen Quizabend.</p></div>
+            </section>
+          </div>
+          <section class="question-panel quiz-question-picker">
+            <h3>Fragen zur ausgewählten Runde hinzufügen</h3>
+            <div class="question-filters">
+              <select id="roundQuestionCategory"><option value="">Alle Kategorien</option></select>
+              <select id="roundQuestionSelect"><option value="">Zuerst eine Runde auswählen …</option></select>
+              <button id="addQuestionToRound" class="primary" type="button">＋ Frage hinzufügen</button>
+            </div>
+            <p class="form-help">Die Fragen werden aus deiner vorhandenen Fragenbibliothek übernommen. Ihre Reihenfolge kannst du anschließend mit den Pfeilen festlegen.</p>
+          </section>
+        </section>
+
         <section id="backupView" class="backup-view hidden">
           <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Datensicherung</h2><p>Deine Fragenbibliothek zentral in deinem Google Drive sichern und bei Bedarf wiederherstellen.</p></div></div>
           <section class="question-panel drive-panel">
