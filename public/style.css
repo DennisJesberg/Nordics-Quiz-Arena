@@ -396,3 +396,37 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .question-category-questions .question-item {
   margin-left: 12px;
 }
+
+/* V1.6.33 – Städteraten-Fragen nach Bundesland gruppieren */
+.question-state-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 10px 12px;
+}
+.question-state-heading {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px;
+  background: rgba(255,255,255,.035);
+  color: #ececec;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 650;
+}
+.question-state-heading:hover {
+  background: rgba(255,255,255,.085);
+}
+.question-state-questions[hidden] { display: none !important; }
+.question-state-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 2px 0 5px 12px;
+}
+.question-state-questions .question-item { margin-left: 0; }

@@ -769,7 +769,7 @@ function renderQuestionStore() {
       indicator.textContent=isOpen?"−":"+";
     };
     group.append(heading,questionList);
-    questions.forEach(q=>{
+    const createQuestionCard = q => {
       const card=document.createElement("article");card.className="question-item";
       const title=document.createElement("strong");title.textContent=q.text;
       const meta=document.createElement("div");meta.className="question-meta";
@@ -782,8 +782,38 @@ function renderQuestionStore() {
       const actions=document.createElement("div");actions.className="question-item-actions";
       const edit=document.createElement("button");edit.textContent="Bearbeiten";edit.onclick=()=>editQuestion(q);
       const del=document.createElement("button");del.textContent="Löschen";del.className="delete-question";del.onclick=()=>deleteQuestion(q);
-      actions.append(edit,del);card.append(title,meta,actions);questionList.append(card);renderedCount++;
+      actions.append(edit,del);card.append(title,meta,actions);renderedCount++;
+      return card;
+    };
+    const mapQuestions=questions.filter(q=>q.type==="map");
+    const otherQuestions=questions.filter(q=>q.type!=="map");
+    const stateGroups=new Map();
+    mapQuestions.forEach(q=>{
+      const state=(q.targetState||"Bundesland nicht angegeben").trim();
+      if(!stateGroups.has(state))stateGroups.set(state,[]);
+      stateGroups.get(state).push(q);
     });
+    const stateNames=[...stateGroups.keys()].sort((a,b)=>a.localeCompare(b,"de"));
+    stateNames.forEach(stateName=>{
+      const stateQuestions=stateGroups.get(stateName);
+      const stateSection=document.createElement("section");stateSection.className="question-state-group";
+      const stateButton=document.createElement("button");stateButton.type="button";stateButton.className="question-state-heading";
+      const stateTitle=document.createElement("span");stateTitle.textContent=stateName;
+      const stateCount=document.createElement("span");stateCount.className="question-category-count";
+      stateCount.textContent=`${stateQuestions.length} ${stateQuestions.length===1?"Frage":"Fragen"}`;
+      const stateIndicator=document.createElement("span");stateIndicator.className="question-category-indicator";stateIndicator.textContent="+";
+      stateButton.append(stateTitle,stateCount,stateIndicator);
+      const stateContent=document.createElement("div");stateContent.className="question-state-questions";stateContent.hidden=true;
+      stateButton.setAttribute("aria-expanded","false");
+      stateButton.onclick=()=>{
+        const open=stateContent.hidden;stateContent.hidden=!open;
+        stateButton.setAttribute("aria-expanded",open?"true":"false");
+        stateIndicator.textContent=open?"−":"+";
+      };
+      stateQuestions.forEach(q=>stateContent.append(createQuestionCard(q)));
+      stateSection.append(stateButton,stateContent);questionList.append(stateSection);
+    });
+    otherQuestions.forEach(q=>questionList.append(createQuestionCard(q)));
     list.append(group);
   });
   if(!renderedCount){
