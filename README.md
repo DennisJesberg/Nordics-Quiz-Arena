@@ -1,6 +1,13 @@
-# Nordic Quiz Arena V1.6.15 – Städteverwaltung und Google-Drive-Synchronisierung
+# Nordic Quiz Arena V1.6.27 – Städteverwaltung und Google-Drive-Synchronisierung
 
 Diese Version basiert auf dem bereitgestellten V1.6.8-Projekt. Der freigegebene 325-px-Header und die vorhandene Fragenverwaltung bleiben erhalten.
+
+## Änderungen in V1.6.27
+
+- Kleine rote Fehlsegmente innerhalb Deutschlands entfernt.
+- Die rote Außenlinie wird aus einer separaten Deutschland-GeoJSON-Geometrie gezeichnet.
+- Kartenausschnitt, feste Zoomstufe, nicht verschiebbare Karte und Klickfunktion bleiben wie in V1.6.26.
+- Die Bundesländer-Geometrie dient nur noch zur Ermittlung des Kartenausschnitts; Bundesländergrenzen werden nicht angezeigt.
 
 ## Lokal starten
 

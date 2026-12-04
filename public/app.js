@@ -184,29 +184,13 @@ function loadGermanyBoundaries() {
   return germanyBoundariesPromise;
 }
 function addGermanyBoundaryLayers(map) {
-  loadGermanyBoundaries().then(data => {
+  // Die Bundesländer-Geometrie wird nur für den unveränderten Kartenausschnitt verwendet.
+  // Die rote Außenlinie kommt aus einer separaten Länder-Geometrie. Dadurch können
+  // nicht mehr versehentlich einzelne, nicht exakt übereinstimmende Landesgrenzen rot erscheinen.
+  Promise.all([loadGermanyBoundaries(), loadGermanyOutline()]).then(([statesData, outlineData]) => {
     if (!map || !map.getContainer()?.isConnected) return;
-    const edgeCounts = new Map();
-    const edgeCoords = new Map();
-    const keyPoint = point => `${Number(point[0]).toFixed(5)},${Number(point[1]).toFixed(5)}`;
-    const visitRing = ring => {
-      for (let i = 0; i < ring.length - 1; i++) {
-        const a = ring[i], b = ring[i + 1];
-        const ka = keyPoint(a), kb = keyPoint(b);
-        const key = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-        edgeCounts.set(key, (edgeCounts.get(key) || 0) + 1);
-        edgeCoords.set(key, [a, b]);
-      }
-    };
-    data.features.forEach(feature => {
-      const geometry = feature.geometry;
-      if (!geometry) return;
-      if (geometry.type === "Polygon") geometry.coordinates.forEach(visitRing);
-      else if (geometry.type === "MultiPolygon") geometry.coordinates.forEach(polygon => polygon.forEach(visitRing));
-    });
-    // Landesgrenzen zuerst dezent einzeichnen.
-    // Nur die Geometrie-Bounds verwenden; innere Bundesländergrenzen werden nicht angezeigt.
-    const germanyBounds = L.geoJSON(data).getBounds();
+
+    const germanyBounds = L.geoJSON(statesData).getBounds();
     if (germanyBounds.isValid()) {
       map.fitBounds(germanyBounds, { padding:[8,8], maxZoom:7, animate:false });
       const fixedZoom = map.getZoom();
@@ -214,19 +198,20 @@ function addGermanyBoundaryLayers(map) {
       map.setMaxZoom(fixedZoom);
     }
 
-    // Nur Kanten, die nicht mit einem Nachbarland geteilt werden, bilden die Außengrenze.
-    const outerLines = [];
-    edgeCounts.forEach((count, key) => {
-      if (count === 1) {
-        const pair = edgeCoords.get(key);
-        outerLines.push(L.polyline([[pair[0][1],pair[0][0]],[pair[1][1],pair[1][0]]], {
-          color:"#b51f32", weight:2.1, opacity:1, interactive:false, lineCap:"round"
-        }));
-      }
-    });
-    L.featureGroup(outerLines).addTo(map);
+    L.geoJSON(outlineData, {
+      style: {
+        color: "#b51f32",
+        weight: 2.1,
+        opacity: 1,
+        fill: false,
+        interactive: false,
+        lineCap: "round",
+        lineJoin: "round"
+      },
+      interactive: false
+    }).addTo(map);
   }).catch(error => {
-    console.warn("Deutschland-/Bundesländergrenzen:", error.message);
+    console.warn("Deutschland-Außenlinie:", error.message);
   });
 }
 
