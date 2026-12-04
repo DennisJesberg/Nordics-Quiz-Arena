@@ -79,6 +79,17 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .master-card-content{padding:12px}.dashboard-player-list li{margin:0 0 9px;border:1px solid #858589;border-radius:12px;background:linear-gradient(100deg,#242427,#09090a);padding:12px 10px}
 .dashboard-player-list .player-name{font-weight:700}.dashboard-player-list .remove{background:linear-gradient(#500b12,#1a080a);border-color:#c62c38}
 .master-players .empty-state{padding-top:70px}
+.master-scoreboard{margin:18px 2px 4px;padding:12px;border:1px solid #8e8e94;border-radius:13px;background:linear-gradient(145deg,#1d1d20,#080809);box-shadow:inset 0 0 12px #fff1}
+.master-scoreboard h4{margin:0 0 10px;color:#fff;font-size:1.05rem}
+.master-scoreboard-wrap{overflow-x:auto}
+.master-scoreboard-table{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:.92rem}
+.master-scoreboard-table th{padding:7px 6px;color:#c9c9ce;text-align:left;border-bottom:1px solid #666;font-size:.76rem;text-transform:uppercase;letter-spacing:.35px}
+.master-scoreboard-table th:last-child,.master-scoreboard-table td:last-child{text-align:right}
+.master-scoreboard-table td{padding:8px 6px;background:linear-gradient(100deg,#252529,#0a0a0b);border-top:1px solid #555;border-bottom:1px solid #444}
+.master-scoreboard-table td:first-child{width:62px;border-left:1px solid #555;border-radius:8px 0 0 8px;font-weight:800}
+.master-scoreboard-table td:last-child{border-right:1px solid #555;border-radius:0 8px 8px 0;color:#ff4653;font-weight:900;font-variant-numeric:tabular-nums}
+.master-rank-name{font-weight:700;overflow-wrap:anywhere}
+
 .master-control{display:flex;flex-direction:column}
 .control-main{flex:1;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at center,#8f0010 0,#350007 34%,transparent 70%)}
 .question-stack{width:150px;height:170px;display:grid;place-items:center;border:7px solid #c5c5ca;border-radius:20px;background:linear-gradient(145deg,#252529,#050506);box-shadow:0 0 22px #f20d1d,0 0 55px #f20d1d88,inset 0 0 18px #fff4;transform:rotate(-2deg)}

@@ -80,6 +80,15 @@
               <div class="master-card-content">
                 <ul id="dashboardPlayers" class="player-list dashboard-player-list"></ul>
                 <div id="masterEmpty" class="empty-state"><span>♟</span><p>Noch keine Spieler im Raum</p></div>
+                <section class="master-scoreboard" aria-live="polite">
+                  <h4>🏆 Live-Punktestand</h4>
+                  <div class="master-scoreboard-wrap">
+                    <table class="master-scoreboard-table">
+                      <thead><tr><th>Platz</th><th>Spieler</th><th>Punkte</th></tr></thead>
+                      <tbody id="masterRankingBody"><tr><td colspan="3">Noch keine Spieler im Raum</td></tr></tbody>
+                    </table>
+                  </div>
+                </section>
               </div>
             </section>
             <section class="master-card master-control">
@@ -326,7 +335,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=1.6.40"></script>
+  <script src="/app.js?v=1.6.41"></script>
 <div id="roundAnnouncement" class="round-announcement hidden" role="status" aria-live="assertive"><div class="round-announcement-panel"><span id="roundAnnouncementKicker">RUNDE 1</span><strong id="roundAnnouncementTitle">ALLGEMEINWISSEN</strong><span>Die nächste Runde beginnt</span><div class="round-announcement-countdown" id="roundAnnouncementCountdown">5</div></div></div>
 </body>
 </html>

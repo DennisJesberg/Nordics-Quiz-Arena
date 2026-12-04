@@ -78,6 +78,41 @@ function renderRanking(players) {
   });
 }
 
+function renderMasterRanking(players) {
+  const body = $("masterRankingBody");
+  if (!body) return;
+  body.innerHTML = "";
+  const ranked = [...(players || [])].sort((a, b) => Number(b.points ?? 0) - Number(a.points ?? 0) || String(a.name || "").localeCompare(String(b.name || ""), "de"));
+  if (!ranked.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 3;
+    cell.textContent = "Noch keine Spieler im Raum";
+    row.append(cell);
+    body.append(row);
+    return;
+  }
+  let previousPoints = null;
+  let rank = 0;
+  ranked.forEach((player, index) => {
+    const pointsValue = Number(player.points ?? 0);
+    if (previousPoints === null || pointsValue !== previousPoints) rank = index + 1;
+    previousPoints = pointsValue;
+    const row = document.createElement("tr");
+    const place = document.createElement("td");
+    place.className = "master-rank-place";
+    place.textContent = rank === 1 ? "🥇 1" : rank === 2 ? "🥈 2" : rank === 3 ? "🥉 3" : String(rank);
+    const name = document.createElement("td");
+    name.className = "master-rank-name";
+    name.textContent = player.name || "Unbekannt";
+    const points = document.createElement("td");
+    points.className = "master-rank-points";
+    points.textContent = String(pointsValue);
+    row.append(place, name, points);
+    body.append(row);
+  });
+}
+
 function updatePlayerLobby(room) {
   latestRoom = room;
   const count = `${room.players.length} / ${room.maxPlayers}`;
@@ -487,6 +522,7 @@ function updateMasterDashboard(room) {
   $("timeVal").textContent = room.settings?.answerTime ?? 20;
   $("pointsVal").textContent = room.settings?.pointsPerQuestion ?? 100;
   renderPlayers(room.players, $("dashboardPlayers"), true);
+  renderMasterRanking(room.players);
   const masterPlayer = room.players.find(player => player.isMasterPlayer);
   masterPlayerId = masterPlayer?.id || null;
   if (masterPlayer) {
