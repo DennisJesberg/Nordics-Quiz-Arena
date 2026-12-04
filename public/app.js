@@ -167,6 +167,7 @@ async function loadReleaseQuestionChoices() {
   }
 }
 let selectedPlayerAnswer = "";
+let selectedPlayerQuestionId = "";
 let playerAnswerMap = null;
 let playerAnswerMarker = null;
 let playerMapAnswered = false;
@@ -244,7 +245,10 @@ function renderCurrentQuestion(q) {
   const panel = $("playerQuestionPanel");
   if (!q) { panel?.classList.add("hidden"); return; }
   panel?.classList.remove("hidden");
-  selectedPlayerAnswer = "";
+  if (selectedPlayerQuestionId !== q.id) {
+    selectedPlayerAnswer = "";
+    selectedPlayerQuestionId = q.id;
+  }
   playerMapAnswered = false;
   $("playerQuestionCategory").textContent = `${q.category || "Allgemein"} · ${({multiple_choice:"Multiple Choice",picture:"Bilderrätsel",map:"Städte auf Karte markieren",estimate:"Schätzfrage",true_false:"Richtig oder falsch"})[q.type] || "Quizfrage"}`;
   $("playerQuestionText").textContent = q.text;
@@ -349,10 +353,18 @@ function renderCurrentQuestion(q) {
         item.className = "player-question-option answer-choice";
         item.textContent = `${String.fromCharCode(65 + index)} · ${value}`;
         item.disabled = !canAnswer;
+        if (selectedPlayerAnswer && selectedPlayerAnswer === value) item.classList.add("selected");
+        if (q.status !== "active" && q.correctAnswer != null) {
+          if (String(value) === String(q.correctAnswer)) item.classList.add("answer-correct");
+          if (selectedPlayerAnswer && selectedPlayerAnswer === value && String(value) !== String(q.correctAnswer)) item.classList.add("answer-incorrect");
+        }
         item.onclick = () => {
           if (alreadyAnswered) return;
           selectedPlayerAnswer = value;
-          options.querySelectorAll(".answer-choice").forEach(button => button.classList.toggle("selected", button === item));
+          options.querySelectorAll(".answer-choice").forEach(button => {
+            button.classList.toggle("selected", button === item);
+            button.classList.remove("answer-correct", "answer-incorrect");
+          });
           options.querySelectorAll("button").forEach(button => button.disabled = true);
           sendAnswer(value);
         };

@@ -291,3 +291,23 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .master-player-question-slot { margin-top: 16px; }
 .master-player-question-slot .player-question-card { display: block; width: 100%; margin: 0; }
 .master-player-question-slot .player-question-card.hidden { display: none; }
+
+/* V1.6.30 – Antwortauswahl und Auswertung farblich hervorheben */
+.player-question-option.selected {
+  border: 2px solid #ff3948 !important;
+  background: linear-gradient(145deg, rgba(181,31,50,.95), rgba(75,8,18,.96)) !important;
+  box-shadow: 0 0 14px rgba(255,57,72,.38);
+  color: #fff !important;
+}
+.player-question-option.answer-correct {
+  border: 2px solid #35c96b !important;
+  background: linear-gradient(145deg, rgba(20,115,58,.96), rgba(7,55,29,.98)) !important;
+  box-shadow: 0 0 14px rgba(53,201,107,.32);
+  color: #fff !important;
+}
+.player-question-option.answer-incorrect {
+  border: 2px solid #ff3948 !important;
+  background: linear-gradient(145deg, rgba(150,18,35,.96), rgba(65,7,17,.98)) !important;
+  box-shadow: 0 0 14px rgba(255,57,72,.32);
+  color: #fff !important;
+}

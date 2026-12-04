@@ -95,7 +95,7 @@ function scoreSubmittedAnswer(question, submitted, pointsPerQuestion = 100) {
 }
 function publicQuestion(q) {
   if (!q) return null;
-  return { id: q.id, text: q.text, type: q.type, category: q.category, targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && q.type === "map" ? { revealedTarget: { lat: q.targetLat, lng: q.targetLng, name: q.targetLocationName } } : {}) };
+  return { id: q.id, text: q.text, type: q.type, category: q.category, targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && ["multiple_choice", "true_false"].includes(q.type) ? { correctAnswer: q.answer } : {}), ...(q.status !== "active" && q.type === "map" ? { revealedTarget: { lat: q.targetLat, lng: q.targetLng, name: q.targetLocationName } } : {}) };
 }
 function stopQuestionTimer(room) {
   if (room.questionTimer) clearTimeout(room.questionTimer);
