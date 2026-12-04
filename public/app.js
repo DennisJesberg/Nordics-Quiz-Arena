@@ -171,17 +171,40 @@ let playerAnswerMarker = null;
 let playerMapAnswered = false;
 
 let germanyBoundariesPromise = null;
+let germanyOutlinePromise = null;
 const GERMANY_STATES_GEOJSON_URL = "https://raw.githubusercontent.com/isellsoap/deutschlandGeoJSON/main/2_bundeslaender/2_hoch.geo.json";
+const GERMANY_OUTLINE_GEOJSON_URL = "https://raw.githubusercontent.com/johan/world.geo.json/master/countries/DEU.geo.json";
+
 function loadGermanyBoundaries() {
   if (!germanyBoundariesPromise) {
     germanyBoundariesPromise = fetch(GERMANY_STATES_GEOJSON_URL)
-      .then(response => { if (!response.ok) throw new Error("Grenzdaten konnten nicht geladen werden."); return response.json(); })
+      .then(response => {
+        if (!response.ok) throw new Error("Grenzdaten konnten nicht geladen werden.");
+        return response.json();
+      })
       .then(data => {
         if (!data || !Array.isArray(data.features)) throw new Error("Grenzdaten sind ungültig.");
         return data;
       });
   }
   return germanyBoundariesPromise;
+}
+
+function loadGermanyOutline() {
+  if (!germanyOutlinePromise) {
+    germanyOutlinePromise = fetch(GERMANY_OUTLINE_GEOJSON_URL)
+      .then(response => {
+        if (!response.ok) throw new Error("Die äußere Deutschlandgrenze konnte nicht geladen werden.");
+        return response.json();
+      })
+      .then(data => {
+        if (!data || !Array.isArray(data.features) || !data.features.some(feature => feature.geometry)) {
+          throw new Error("Die äußere Deutschlandgrenze ist ungültig.");
+        }
+        return data;
+      });
+  }
+  return germanyOutlinePromise;
 }
 function addGermanyBoundaryLayers(map) {
   // Die Bundesländer-Geometrie wird nur für den unveränderten Kartenausschnitt verwendet.
