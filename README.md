@@ -177,3 +177,12 @@ V1.6.26: Kartenansicht etwas näher herangezoomt (fitBounds maxZoom 7, Innenabst
 - Nach Ablauf jeder Frage wird automatisch die nächste vorbereitete Frage freigegeben; nach der letzten Frage einer Runde folgt die nächste Rundenankündigung.
 - Nach der letzten vorbereiteten Frage endet das Quiz automatisch.
 - Manuelle Fragenfreigabe bleibt für Räume ohne geladenen Quizabend verfügbar.
+
+
+## V1.6.40 – Master-gesteuerter Quizablauf
+- Die erste Frage startet nach der synchronen 5-Sekunden-Rundenankündigung automatisch.
+- Nach jeder Frage erfolgt die Auswertung; danach wartet der vorbereitete Quizabend auf die Freigabe durch den Master.
+- Der Button „Nächste Frage starten“ gibt genau den nächsten Schritt frei.
+- Nach der letzten Frage einer Runde erscheint die nächste Überkategorie für 5 Sekunden; anschließend startet die erste Frage der neuen Runde automatisch.
+- Nach der letzten vorbereiteten Frage bleibt das Quiz offen, bis der Master es beendet.
+- Räume ohne vorbereiteten Quizabend behalten die manuelle Fragenfreigabe.

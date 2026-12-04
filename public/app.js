@@ -177,7 +177,7 @@ $("loadPreparedQuiz")?.addEventListener("click",()=>{
   socket.emit("host:load-quiz-plan",{code,planId},result=>{
     if(result?.error){$("preparedQuizInfo").textContent=result.error;return;}
     if(result?.room)updateMasterDashboard(result.room);
-    $("preparedQuizInfo").textContent=`„${result.planName}“ übernommen: ${result.roundCount} Runden und ${result.questionCount} Fragen. Beim Quizstart läuft alles automatisch.`;
+    $("preparedQuizInfo").textContent=`„${result.planName}“ übernommen: ${result.roundCount} Runden und ${result.questionCount} Fragen. Beim Quizstart beginnt die erste Runde automatisch. Nach jeder Auswertung gibt der Master die nächste Frage frei.`;
     $("questionToRelease").disabled=true;$("releaseNextQuestion").disabled=true;
   });
 });
@@ -441,7 +441,13 @@ function renderQuizControls(quiz) {
   if ($("pauseQuiz")) $("pauseQuiz").disabled = status !== "running";
   if ($("resumeQuiz")) $("resumeQuiz").disabled = status !== "paused";
   if ($("endQuiz")) $("endQuiz").disabled = status !== "running" && status !== "paused";
-  if ($("releaseNextQuestion")) $("releaseNextQuestion").disabled = status !== "running" || !$("questionToRelease")?.value || latestRoom?.currentQuestion?.status === "active" || Boolean(latestRoom?.preparedQuiz);
+  if ($("releaseNextQuestion")) {
+    const prepared = Boolean(latestRoom?.preparedQuiz);
+    const waiting = Boolean(latestRoom?.preparedQuiz?.waitingForMaster);
+    const completed = Boolean(latestRoom?.preparedQuiz?.completed);
+    $("releaseNextQuestion").textContent = prepared ? (completed ? "Quizabend abgeschlossen" : "➤ Nächste Frage starten") : "➤ Nächste Frage starten";
+    $("releaseNextQuestion").disabled = status !== "running" || (prepared ? (!waiting || completed) : (!$("questionToRelease")?.value || latestRoom?.currentQuestion?.status === "active"));
+  }
   if (role === "player" && $("playerQuizStatus")) {
     $("playerQuizStatus").textContent = `Quizstatus: ${labels[status] || labels.lobby}`;
     $("playerStatus").textContent = status === "running"
@@ -526,9 +532,17 @@ $("endQuiz").onclick = () => {
 };
 $("questionToRelease").onchange = () => renderQuizControls(latestRoom?.quiz);
 $("releaseNextQuestion").onclick = () => {
-  const questionId = $("questionToRelease").value;
-  if (!questionId) return;
   $("releaseNextQuestion").disabled = true;
+  if (latestRoom?.preparedQuiz) {
+    socket.emit("host:advance-prepared-quiz", { code }, result => {
+      if (result?.error) { $("releaseQuestionInfo").textContent = result.error; renderQuizControls(latestRoom?.quiz); return; }
+      if (result?.room) updateMasterDashboard(result.room);
+      $("releaseQuestionInfo").textContent = "Nächster Schritt wurde für alle freigegeben.";
+    });
+    return;
+  }
+  const questionId = $("questionToRelease").value;
+  if (!questionId) { renderQuizControls(latestRoom?.quiz); return; }
   socket.emit("host:release-question", { code, questionId }, result => {
     if (result?.error) { $("releaseQuestionInfo").textContent = result.error; renderQuizControls(latestRoom?.quiz); return; }
     if (result?.room) updateMasterDashboard(result.room);
