@@ -447,3 +447,8 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .quiz-question-picker .question-filters { display:flex; flex-wrap:wrap; gap:10px; }
 .quiz-question-picker .question-filters select { flex:1; min-width:180px; }
 @media(max-width:700px){.quiz-round-create{flex-direction:column}.quiz-round-question{align-items:flex-start;flex-direction:column}.quiz-round-card-head{align-items:flex-start;flex-direction:column}}
+
+/* V1.6.37 – Überkategorie je Quizrunde */
+.round-announcement-field{display:block;margin:12px 0 4px;color:#c9c9cf;font-size:13px}
+.round-announcement-field input{display:block;width:100%;margin-top:6px;background:#09090c;color:#f4f4f5;border:1px solid #44444e;border-radius:8px;padding:10px;font:inherit}
+.round-announcement-field input:focus{outline:2px solid #c83a4b;outline-offset:1px}

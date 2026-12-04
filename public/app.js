@@ -1124,6 +1124,16 @@ function renderQuizRounds(){
     const rename=document.createElement("button");rename.textContent="Umbenennen";rename.onclick=()=>{const name=prompt("Neuer Rundenname:",round.name);if(name&&name.trim()){round.name=name.trim().slice(0,60);renderQuizRounds();}};
     const remove=document.createElement("button");remove.textContent="Löschen";remove.className="delete-question";remove.onclick=()=>{if(!confirm(`Runde „${round.name}“ löschen?`))return;plan.rounds=plan.rounds.filter(x=>x.id!==round.id);if(activeQuizRoundId===round.id)activeQuizRoundId="";renderQuizRounds();};
     controls.append(choose,up,down,rename,remove);head.append(title,count,controls);card.append(head);
+    const categoryWrap=document.createElement("label");
+    categoryWrap.className="round-announcement-field";
+    categoryWrap.textContent="Überkategorie / Rundenankündigung";
+    const categoryInput=document.createElement("input");
+    categoryInput.type="text";categoryInput.maxLength=60;
+    categoryInput.placeholder="z. B. Allgemeinwissen";
+    categoryInput.value=round.category||"";
+    categoryInput.setAttribute("aria-label",`Überkategorie für ${round.name}`);
+    categoryInput.addEventListener("input",()=>{round.category=categoryInput.value;});
+    categoryWrap.append(categoryInput);card.append(categoryWrap);
     if(activeQuizRoundId===round.id)card.classList.add("is-selected");
     round.questionIds.forEach((id,qIndex)=>{
       const q=quizQuestions.find(x=>x.id===id);if(!q)return;
@@ -1178,7 +1188,7 @@ $("addQuizRound").onclick=()=>{
   const plan=activeQuizPlan(),name=$("newRoundName").value.trim();
   if(!plan){quizPlanMessage("Bitte zuerst einen Quizabend erstellen.","error");return;}
   if(!name){quizPlanMessage("Bitte einen Namen für die Runde eingeben.","error");return;}
-  const round={id:crypto.randomUUID(),name:name.slice(0,60),questionIds:[]};plan.rounds.push(round);activeQuizRoundId=round.id;$("newRoundName").value="";renderQuizRounds();
+  const round={id:crypto.randomUUID(),name:name.slice(0,60),category:"",questionIds:[]};plan.rounds.push(round);activeQuizRoundId=round.id;$("newRoundName").value="";renderQuizRounds();
 };
 $("roundQuestionCategory").onchange=renderRoundQuestionPicker;
 $("addQuestionToRound").onclick=()=>{

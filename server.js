@@ -340,6 +340,7 @@ app.post("/api/master/quiz-plans", requireMaster, async (req, res) => {
     rounds: Array.isArray(plan.rounds) ? plan.rounds.map(round => ({
       id: String(round.id || crypto.randomUUID()),
       name: String(round.name || "").trim().slice(0,60),
+      category: String(round.category || "").trim().slice(0,60),
       questionIds: Array.isArray(round.questionIds) ? round.questionIds.map(String) : []
     })).filter(round => round.name) : []
   })).filter(plan => plan.name);
