@@ -681,7 +681,7 @@ io.on("connection", socket => {
     if (!sess?.isMaster) return callback({error:"Master-Anmeldung erforderlich."});
     const roomCode=String(code||socket.data.hostCode||"").toUpperCase();
     const room=rooms.get(roomCode); if(!room) return callback({error:"Lobby nicht gefunden."});
-    if(room.quiz?.status!=="lobby") return callback({error:"Ein Quizabend kann nur in einer neuen Lobby geladen werden."});
+    if(!["lobby","ended"].includes(room.quiz?.status)) return callback({error:"Ein Quizabend kann nur in einer Lobby oder nach Beenden eines Quizabends geladen werden."});
     const store=readQuestionStore(); const plan=(store.quizPlans||[]).find(p=>String(p.id)===String(planId));
     if(!plan) return callback({error:"Der gespeicherte Quizabend wurde nicht gefunden."});
     const rounds=(plan.rounds||[]).map(r=>({id:r.id,name:r.name,category:r.category||r.name,questionIds:Array.isArray(r.questionIds)?r.questionIds:[]})).filter(r=>r.questionIds.length);
@@ -702,9 +702,28 @@ io.on("connection", socket => {
     const now = new Date().toISOString();
     if (!room.quiz) room.quiz = { status: "lobby", startedAt: null, pausedAt: null, endedAt: null };
     if (action === "start") {
-      if (room.quiz.status !== "lobby") return callback({ error: "Das Quiz wurde bereits gestartet." });
+      if (room.quiz.status !== "lobby" && room.quiz.status !== "ended") return callback({ error: "Das Quiz kann nur aus der Lobby oder nach einem beendeten Durchgang gestartet werden." });
+      // Ein Neustart verwendet dieselbe Lobby und denselben vorbereiteten Quizabend,
+      // setzt aber den vorherigen Durchgang vollständig zurück.
+      clearPreparedTimers(room);
+      stopQuestionTimer(room);
+      room.currentQuestion = null;
+      for (const player of room.players.values()) {
+        player.points = 0;
+        player.answerSubmitted = false;
+        player.submittedAnswer = null;
+        player.answerQuestionId = null;
+        player.lastQuestionPoints = 0;
+        player.lastQuestionDistanceKm = null;
+      }
+      if (room.preparedQuiz) {
+        room.preparedQuiz.roundIndex = 0;
+        room.preparedQuiz.questionIndex = 0;
+        room.preparedQuiz.waitingForMaster = false;
+        room.preparedQuiz.completed = false;
+      }
       room.quiz = { status: "running", startedAt: now, pausedAt: null, endedAt: null };
-      if (room.preparedQuiz) { room.preparedQuiz.roundIndex=0; room.preparedQuiz.questionIndex=0; announcePreparedRound(room); }
+      if (room.preparedQuiz) announcePreparedRound(room);
     } else if (action === "pause") {
       if (room.quiz.status !== "running") return callback({ error: "Das Quiz läuft momentan nicht." });
       room.quiz.status = "paused";

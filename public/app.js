@@ -490,7 +490,7 @@ function renderQuizControls(quiz) {
   const label = $("quizStatusText");
   if (label) label.textContent = labels[status] || labels.lobby;
   if (dot) dot.className = `quiz-status-dot ${status}`;
-  if ($("startQuiz")) $("startQuiz").disabled = status !== "lobby";
+  if ($("startQuiz")) { $("startQuiz").disabled = status !== "lobby" && status !== "ended"; $("startQuiz").textContent = status === "ended" ? "↻ Quiz erneut starten" : "▶ Quiz starten"; }
   if ($("pauseQuiz")) $("pauseQuiz").disabled = status !== "running";
   if ($("resumeQuiz")) $("resumeQuiz").disabled = status !== "paused";
   if ($("endQuiz")) $("endQuiz").disabled = status !== "running" && status !== "paused";
