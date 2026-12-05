@@ -240,7 +240,10 @@ function showRoundAnnouncement(data){
   overlay.classList.remove("hidden");
   syncServerClock(data.serverTime);
   const end=Number(data.endsAt)||serverNow()+5000;
-  const tick=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));$("roundAnnouncementCountdown").textContent=String(left);if(left>0)requestAnimationFrame(()=>setTimeout(tick,200));else overlay.classList.add("hidden");};tick();
+  // Use the synchronized server clock just like the question countdown.
+  // This prevents devices with slightly different local clocks from ending
+  // the round announcement at different moments.
+  const tick=()=>{const left=Math.max(0,Math.ceil((end-serverNow())/1000));$("roundAnnouncementCountdown").textContent=String(left);if(left>0)setTimeout(tick,100);else overlay.classList.add("hidden");};tick();
 }
 
 let selectedPlayerAnswer = "";

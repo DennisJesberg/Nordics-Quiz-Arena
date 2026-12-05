@@ -1,8 +1,9 @@
-# Nordic Quiz Arena V1.6.43 – Quiz-Neustart
+# Nordic Quiz Arena V1.6.44 – Rundenankündigung synchronisiert
 
 ## Änderung
-Nach „Quiz beenden“ kann der Master denselben Quizabend in derselben Lobby erneut starten. Beim Neustart werden die laufende Frage und Timer zurückgesetzt, die vorbereiteten Runden beginnen wieder bei Runde 1 und alle Spielerpunkte sowie Antwortdaten des vorherigen Durchgangs werden zurückgesetzt. Spieler bleiben in der Lobby.
+Die 5-Sekunden-Rundenankündigung verwendet jetzt dieselbe synchronisierte Serverzeit wie der Fragen-Countdown. Dadurch wird der Wechsel von der Rundenankündigung zur ersten Frage auf PC und Handy anhand desselben serverseitigen Endzeitpunkts berechnet.
 
-Nach einem beendeten Quiz kann außerdem ein anderer vorbereiteter Quizabend in derselben Lobby geladen werden. Während eines laufenden oder pausierten Quiz bleibt das Laden gesperrt.
+Die bestehende Fragenzeit und ihre Synchronisierung wurden nicht verändert. Alle Funktionen aus V1.6.43 bleiben erhalten.
 
-Die bisherigen Dateien und Funktionen aus V1.6.42 bleiben ansonsten erhalten.
+## Testhinweis
+Bitte PC und Handy gleichzeitig beobachten: Beide Geräte sollten die Rundenankündigung gleichzeitig ausblenden und anschließend dieselbe erste Frage anzeigen.
