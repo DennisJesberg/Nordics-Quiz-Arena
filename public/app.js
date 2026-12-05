@@ -728,6 +728,7 @@ document.querySelectorAll(".nav-item").forEach(button => {
     $("citiesView").classList.toggle("hidden", view !== "cities");
     $("roundsView").classList.toggle("hidden", view !== "rounds");
     $("backupView").classList.toggle("hidden", view !== "backup");
+    $("statsView").classList.toggle("hidden", view !== "stats");
     if (view === "dashboard") {
       $("masterDashboard").classList.remove("hidden");
       $("lobby").classList.remove("hidden");
@@ -751,6 +752,12 @@ document.querySelectorAll(".nav-item").forEach(button => {
     if (view === "questions") {
       $("navNotice").classList.add("hidden");
       loadQuestionStore();
+      return;
+    }
+    if (view === "stats") {
+      $("navNotice").classList.add("hidden");
+      $("statsView").classList.remove("hidden");
+      loadQuizHistory();
       return;
     }
     if (view === "backup") {
@@ -785,6 +792,49 @@ async function questionApi(url, options={}) {
   if (!response.ok) throw new Error(data.error || "Anfrage fehlgeschlagen.");
   return data;
 }
+
+function renderQuizHistory(entries) {
+  const list = $("quizHistoryList");
+  if (!list) return;
+  list.innerHTML = "";
+  if (!entries.length) {
+    list.innerHTML = '<p class="empty-state">Noch keine Quizabende gespeichert. Sobald ein Quizabend gestartet und beendet wurde, erscheint er hier.</p>';
+    return;
+  }
+  entries.forEach(entry => {
+    const card = document.createElement("article");
+    card.className = "quiz-history-item";
+    const info = document.createElement("div");
+    const title = document.createElement("h4");
+    title.textContent = entry.name || "Quizabend";
+    const details = document.createElement("p");
+    const date = entry.startedAt ? new Date(entry.startedAt).toLocaleString("de-DE") : "Datum unbekannt";
+    const players = Object.keys(entry.players || {}).length;
+    details.textContent = `${date} · ${players} Spieler · ${entry.questionCount || (entry.questionResults || []).length} ausgewertete Fragen`;
+    info.append(title, details);
+    const status = document.createElement("span");
+    status.className = `quiz-history-status${entry.status === "running" ? " running" : ""}`;
+    status.textContent = entry.status === "completed" ? "Abgeschlossen" : entry.status === "running" ? "Laufend / unterbrochen" : "Gespeichert";
+    card.append(info, status);
+    list.append(card);
+  });
+}
+
+async function loadQuizHistory() {
+  const message = $("quizHistoryMessage");
+  if (message) { message.textContent = "Quizabend-Historie wird geladen …"; message.className = "message"; }
+  try {
+    const data = await questionApi("/api/master/quiz-history");
+    renderQuizHistory(Array.isArray(data.quizEvenings) ? data.quizEvenings : []);
+    if (message) {
+      message.textContent = data.warning || (data.source === "google_drive" ? "Quizabend-Historie aus Google Drive geladen." : "Quizabend-Historie aus lokalem Zwischenspeicher geladen.");
+      message.className = "message" + (data.warning ? " question-message-error" : " question-message-success");
+    }
+  } catch (error) {
+    if (message) { message.textContent = error.message; message.className = "message question-message-error"; }
+  }
+}
+if ($("refreshQuizHistory")) $("refreshQuizHistory").addEventListener("click", loadQuizHistory);
 function setQuestionMessage(message, kind="") {
   const el=$("questionMessage"); if (!el) return;
   el.textContent=message; el.className="message"+(kind?` question-message-${kind}`:"");

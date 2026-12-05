@@ -120,6 +120,11 @@ function scheduleQuestionTimer(room) {
         player.lastQuestionPoints = 0;
       }
     }
+    q.endedAt = Date.now();
+    recordQuestionResult(room, q);
+    persistQuizRun(room).then(result => {
+      io.to(room.code).emit("quiz:history-save-status", { status: result.synced ? "synced" : result.localOnly ? "local_only" : result.ok ? "saved" : "error" });
+    });
     io.to(room.code).emit("quiz:question-ended", { reason: "time_up" });
     io.to(room.code).emit("room:update", roomView(room));
     if (room.preparedQuiz) {
@@ -147,8 +152,8 @@ function releasePreparedQuestion(room) {
     return;
   }
   const answerTime = Math.max(1, Math.min(20, Number(room.settings?.answerTime) || 20));
-  room.currentQuestion = { id:q.id, text:q.text, type:q.type, category:q.category||"Allgemein", options:Array.isArray(q.options)?q.options:[], answer:q.answer, targetLocationId:q.targetLocationId, targetLocationName:q.targetLocationName, targetLat:q.targetLat, targetLng:q.targetLng, answerTime, startedAt:Date.now(), endsAt:Date.now()+answerTime*1000, status:"active" };
-  for (const player of room.players.values()) { player.answerSubmitted=false; player.submittedAnswer=null; player.answerQuestionId=q.id; player.lastQuestionPoints=0; }
+  room.currentQuestion = { id:q.id, text:q.text, type:q.type, category:q.category||"Allgemein", roundName:round.name, roundIndex:plan.roundIndex, options:Array.isArray(q.options)?q.options:[], answer:q.answer, targetLocationId:q.targetLocationId, targetLocationName:q.targetLocationName, targetLat:q.targetLat, targetLng:q.targetLng, answerTime, startedAt:Date.now(), endsAt:Date.now()+answerTime*1000, pausedDurationMs:0, pauseStartedAt:null, status:"active" };
+  for (const player of room.players.values()) { player.answerSubmitted=false; player.submittedAnswer=null; player.answerQuestionId=q.id; player.answerSubmittedAt=null; player.answerResponseTimeMs=null; player.lastQuestionPoints=0; }
   scheduleQuestionTimer(room);
   io.to(room.code).emit("quiz:question", publicQuestion(room.currentQuestion));
   io.to(room.code).emit("room:update", roomView(room));
@@ -201,6 +206,111 @@ function roomView(room) {
 }
 
 const questionStorePath = path.join(__dirname, "data", "questions.json");
+const quizHistoryPath = path.join(__dirname, "data", "quiz-history.json");
+
+function readLocalQuizHistory() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(quizHistoryPath, "utf8"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) { return []; }
+}
+function writeLocalQuizHistory(entries) {
+  fs.mkdirSync(path.dirname(quizHistoryPath), { recursive: true });
+  fs.writeFileSync(quizHistoryPath, JSON.stringify(entries, null, 2), "utf8");
+}
+function updateQuizRunPlayers(room) {
+  const run = room.quizRun;
+  if (!run) return;
+  if (!run.players || typeof run.players !== "object" || Array.isArray(run.players)) run.players = {};
+  for (const [id, player] of room.players.entries()) {
+    const prior = run.players[id] || { id, name: player.name, isMasterPlayer: Boolean(player.isMasterPlayer), answeredCount: 0, correctCount: 0, incorrectCount: 0, unansweredCount: 0, totalPoints: 0, responseTimesMs: [] };
+    prior.name = player.name;
+    prior.isMasterPlayer = Boolean(player.isMasterPlayer);
+    prior.totalPoints = Number(player.points) || 0;
+    run.players[id] = prior;
+  }
+  run.playerCount = Object.keys(run.players).length;
+}
+function recordQuestionResult(room, question) {
+  const run = room.quizRun;
+  if (!run || !question || run.questionResults.some(item => item.questionId === question.id && item.startedAt === new Date(question.startedAt).toISOString())) return;
+  const answers = [];
+  for (const [id, player] of room.players.entries()) {
+    const answered = Boolean(player.answerSubmitted && player.answerQuestionId === question.id);
+    const points = answered ? Number(player.lastQuestionPoints) || 0 : 0;
+    const responseTimeMs = answered && Number.isFinite(Number(player.answerResponseTimeMs))
+      ? Math.max(0, Number(player.answerResponseTimeMs))
+      : null;
+    const distance = question.type === "map" && answered
+      ? Math.round(distanceKm(Number(player.submittedAnswer.lat), Number(player.submittedAnswer.lng), Number(question.targetLat), Number(question.targetLng)) * 10) / 10
+      : null;
+    answers.push({
+      playerId: id,
+      playerName: player.name,
+      answered,
+      answer: answered ? player.submittedAnswer : null,
+      points,
+      isCorrect: answered ? points >= 100 : false,
+      responseTimeMs,
+      distanceKm: distance
+    });
+    if (!run.players[id]) run.players[id] = { id, name: player.name, isMasterPlayer: Boolean(player.isMasterPlayer), answeredCount: 0, correctCount: 0, incorrectCount: 0, unansweredCount: 0, totalPoints: 0, responseTimesMs: [] };
+    const summary = run.players[id];
+    summary.name = player.name;
+    summary.totalPoints = Number(player.points) || 0;
+    if (answered) {
+      summary.answeredCount++;
+      if (points >= 100) summary.correctCount++; else summary.incorrectCount++;
+      if (responseTimeMs !== null) summary.responseTimesMs.push(responseTimeMs);
+    } else summary.unansweredCount++;
+  }
+  run.questionResults.push({
+    questionId: question.id,
+    questionText: question.text,
+    questionType: question.type,
+    category: question.category || "Allgemein",
+    roundName: question.roundName || "Freies Quiz",
+    roundIndex: Number.isInteger(question.roundIndex) ? question.roundIndex : null,
+    correctAnswer: question.answer,
+    options: Array.isArray(question.options) ? question.options : [],
+    startedAt: new Date(question.startedAt).toISOString(),
+    endedAt: new Date(question.endedAt || Date.now()).toISOString(),
+    answerTimeSeconds: question.answerTime,
+    answers
+  });
+  run.questionCount = run.questionResults.length;
+  updateQuizRunPlayers(room);
+}
+function persistQuizRun(room) {
+  const run = room.quizRun;
+  if (!run) return Promise.resolve({ ok: false, skipped: true });
+  updateQuizRunPlayers(room);
+  run.updatedAt = new Date().toISOString();
+  const snapshot = JSON.parse(JSON.stringify(run));
+  const local = readLocalQuizHistory();
+  const index = local.findIndex(item => item.id === snapshot.id);
+  if (index >= 0) local[index] = snapshot; else local.push(snapshot);
+  writeLocalQuizHistory(local);
+
+  room.quizRunSaveChain = (room.quizRunSaveChain || Promise.resolve()).then(async () => {
+    if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) {
+      run.saveStatus = "local_only";
+      return { ok: true, localOnly: true };
+    }
+    try {
+      await driveRequest({ action: "saveQuizRun", data: snapshot });
+      run.saveStatus = "synced";
+      run.saveError = null;
+      return { ok: true, synced: true };
+    } catch (error) {
+      run.saveStatus = "drive_error";
+      run.saveError = error.message;
+      console.error("Quizabend-Speicherung in Google Drive:", error.message);
+      return { ok: false, error: error.message };
+    }
+  }).catch(error => ({ ok: false, error: error.message }));
+  return room.quizRunSaveChain;
+}
 function readQuestionStore() {
   try {
     const store = JSON.parse(fs.readFileSync(questionStorePath, "utf8"));
@@ -340,6 +450,26 @@ app.post("/api/master/drive/sync", requireMaster, async (req, res) => {
     res.json({ ok: true, store: result.data, status: driveSyncState });
   } catch (error) { res.status(502).json({ error: error.message }); }
 });
+app.get("/api/master/quiz-history", requireMaster, async (req, res) => {
+  const local = readLocalQuizHistory();
+  if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) {
+    return res.json({ quizEvenings: local.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt))), source: "local", warning: "Google Drive ist für die Quizabend-Historie noch nicht eingerichtet." });
+  }
+  try {
+    const result = await driveRequest({ action: "loadQuizRuns" });
+    const cloud = Array.isArray(result.data) ? result.data : [];
+    const merged = new Map();
+    for (const item of [...cloud, ...local]) {
+      const existing = merged.get(item.id);
+      if (!existing || String(item.updatedAt || item.endedAt || item.startedAt) >= String(existing.updatedAt || existing.endedAt || existing.startedAt)) merged.set(item.id, item);
+    }
+    const quizEvenings = [...merged.values()].sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
+    return res.json({ quizEvenings, source: "google_drive", warning: null });
+  } catch (error) {
+    return res.json({ quizEvenings: local.sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt))), source: "local", warning: `Google Drive konnte nicht geladen werden: ${error.message}` });
+  }
+});
+
 app.get("/api/master/locations", requireMaster, async (req, res) => {
   let store = readQuestionStore();
   store = await loadCloudStoreIfLocalQuestionsMissing(store);
@@ -507,6 +637,7 @@ app.post("/api/rooms", requireMaster, (req, res) => {
     players: new Map(),
     removedNames: new Set(),
     preparedQuiz: null,
+    quizRun: null,
     announcementTimer: null,
     autoAdvanceTimer: null
   };
@@ -566,7 +697,7 @@ io.on("connection", socket => {
     } else {
       if (room.players.size >= room.maxPlayers) return callback({ error: "Die Lobby ist voll. Der Master benötigt einen der freien Spielerplätze." });
       playerId = crypto.randomUUID();
-      player = { name: cleanName, connected: true, socketId: socket.id, points: 0, answerSubmitted: false, submittedAnswer: null, answerQuestionId: null, lastQuestionPoints: 0, isMasterPlayer: true };
+      player = { name: cleanName, connected: true, socketId: socket.id, points: 0, answerSubmitted: false, submittedAnswer: null, answerQuestionId: null, answerSubmittedAt: null, lastQuestionPoints: 0, isMasterPlayer: true };
       room.players.set(playerId, player);
     }
     socket.data.roomCode = roomCode;
@@ -626,6 +757,7 @@ io.on("connection", socket => {
       answerSubmitted: false,
       submittedAnswer: null,
       answerQuestionId: null,
+      answerSubmittedAt: null,
       lastQuestionPoints: 0
     });
 
@@ -673,6 +805,8 @@ io.on("connection", socket => {
     player.answerSubmitted = true;
     player.submittedAnswer = cleanAnswer;
     player.answerQuestionId = q.id;
+    player.answerSubmittedAt = Date.now();
+    player.answerResponseTimeMs = Math.max(0, player.answerSubmittedAt - q.startedAt - (Number(q.pausedDurationMs) || 0));
     callback({ ok: true, message: "Antwort wurde abgegeben." });
     io.to(roomCode).emit("room:update", roomView(room));
   });
@@ -723,6 +857,24 @@ io.on("connection", socket => {
         room.preparedQuiz.completed = false;
       }
       room.quiz = { status: "running", startedAt: now, pausedAt: null, endedAt: null };
+      room.quizRun = {
+        id: crypto.randomUUID(),
+        roomCode,
+        name: room.preparedQuiz?.name || "Freier Quizabend",
+        status: "running",
+        startedAt: now,
+        endedAt: null,
+        playerCount: room.players.size,
+        plannedQuestionCount: room.preparedQuiz ? room.preparedQuiz.rounds.reduce((sum, round) => sum + round.questionIds.length, 0) : null,
+        rounds: room.preparedQuiz ? room.preparedQuiz.rounds.map(round => ({ name: round.name, category: round.category, questionIds: [...round.questionIds] })) : [],
+        questionResults: [],
+        questionCount: 0,
+        players: {},
+        saveStatus: "pending",
+        createdAt: now
+      };
+      updateQuizRunPlayers(room);
+      persistQuizRun(room);
       if (room.preparedQuiz) announcePreparedRound(room);
     } else if (action === "pause") {
       if (room.quiz.status !== "running") return callback({ error: "Das Quiz läuft momentan nicht." });
@@ -730,6 +882,7 @@ io.on("connection", socket => {
       room.quiz.pausedAt = now;
       if (room.currentQuestion?.status === "active") {
         room.currentQuestion.remainingMs = Math.max(0, room.currentQuestion.endsAt - Date.now());
+        room.currentQuestion.pauseStartedAt = Date.now();
         room.currentQuestion.endsAt = null;
         stopQuestionTimer(room);
       }
@@ -738,6 +891,10 @@ io.on("connection", socket => {
       room.quiz.status = "running";
       room.quiz.pausedAt = null;
       if (room.currentQuestion?.status === "active" && room.currentQuestion.remainingMs != null) {
+        if (room.currentQuestion.pauseStartedAt) {
+          room.currentQuestion.pausedDurationMs = (Number(room.currentQuestion.pausedDurationMs) || 0) + (Date.now() - room.currentQuestion.pauseStartedAt);
+          room.currentQuestion.pauseStartedAt = null;
+        }
         room.currentQuestion.endsAt = Date.now() + room.currentQuestion.remainingMs;
         room.currentQuestion.remainingMs = null;
         scheduleQuestionTimer(room);
@@ -750,6 +907,14 @@ io.on("connection", socket => {
       stopQuestionTimer(room);
       if (room.currentQuestion?.status === "active") { room.currentQuestion.status = "cancelled"; room.currentQuestion.endsAt = null; }
       room.quiz.pausedAt = null;
+      if (room.quizRun) {
+        room.quizRun.status = "completed";
+        room.quizRun.endedAt = now;
+        room.quizRun.playerCount = room.quizRun.players ? Object.keys(room.quizRun.players).length : room.players.size;
+        persistQuizRun(room).then(result => {
+          io.to(roomCode).emit("quiz:history-save-status", { status: result.synced ? "synced" : result.localOnly ? "local_only" : result.ok ? "saved" : "error", error: result.error || null });
+        });
+      }
     } else {
       return callback({ error: "Unbekannte Steueraktion." });
     }
@@ -786,11 +951,13 @@ io.on("connection", socket => {
     const q = (store.questions || []).find(item => String(item.id) === String(questionId));
     if (!q) return callback({ error: "Die ausgewählte Frage wurde nicht gefunden. Bitte Fragenliste neu laden." });
     const answerTime = Math.max(1, Math.min(20, Number(room.settings?.answerTime) || 20));
-    room.currentQuestion = { id: q.id, text: q.text, type: q.type, category: q.category || "Allgemein", options: Array.isArray(q.options) ? q.options : [], answer: q.answer, targetLocationId: q.targetLocationId, targetLocationName: q.targetLocationName, targetLat: q.targetLat, targetLng: q.targetLng, answerTime, startedAt: Date.now(), endsAt: Date.now() + answerTime * 1000, status: "active" };
+    room.currentQuestion = { id: q.id, text: q.text, type: q.type, category: q.category || "Allgemein", roundName: "Freies Quiz", roundIndex: null, options: Array.isArray(q.options) ? q.options : [], answer: q.answer, targetLocationId: q.targetLocationId, targetLocationName: q.targetLocationName, targetLat: q.targetLat, targetLng: q.targetLng, answerTime, startedAt: Date.now(), endsAt: Date.now() + answerTime * 1000, pausedDurationMs: 0, pauseStartedAt: null, status: "active" };
     for (const player of room.players.values()) {
       player.answerSubmitted = false;
       player.submittedAnswer = null;
       player.answerQuestionId = q.id;
+      player.answerSubmittedAt = null;
+      player.answerResponseTimeMs = null;
       player.lastQuestionPoints = 0;
     }
     scheduleQuestionTimer(room);

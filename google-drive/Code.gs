@@ -1,6 +1,8 @@
 const FILE_NAME = "NordicQuizArena_Fragenbibliothek.json";
 const FILE_ID_PROPERTY = "NQA_QUESTIONS_FILE_ID";
 const TOKEN_PROPERTY = "SYNC_TOKEN";
+const QUIZ_RUNS_FILE_NAME = "NordicQuizArena_Quizabend_Historie.json";
+const QUIZ_RUNS_FILE_ID_PROPERTY = "NQA_QUIZ_RUNS_FILE_ID";
 
 function doGet() {
   return jsonResponse({ success: true, service: "Nordic Quiz Arena", status: "online" });
@@ -15,6 +17,8 @@ function doPost(e) {
     }
     if (request.action === "save") return saveQuestions(request.data);
     if (request.action === "load") return loadQuestions();
+    if (request.action === "saveQuizRun") return saveQuizRun(request.data);
+    if (request.action === "loadQuizRuns") return loadQuizRuns();
     return jsonResponse({ success: false, error: "Unbekannte Aktion" });
   } catch (error) {
     return jsonResponse({ success: false, error: String(error.message || error) });
@@ -61,6 +65,61 @@ function loadQuestions() {
   );
   if (response.getResponseCode() !== 200) throw new Error("Google Drive Fehler: " + response.getResponseCode());
   return jsonResponse({ success: true, data: JSON.parse(response.getContentText("UTF-8")) });
+}
+
+function saveQuizRun(run) {
+  if (!run || !run.id || !run.startedAt || !Array.isArray(run.questionResults)) {
+    return jsonResponse({ success: false, error: "Ungültiger Quizabend-Datensatz" });
+  }
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const properties = PropertiesService.getScriptProperties();
+    const fileId = properties.getProperty(QUIZ_RUNS_FILE_ID_PROPERTY);
+    let runs = [];
+    if (fileId) {
+      const response = UrlFetchApp.fetch(
+        "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media",
+        { method: "get", headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }
+      );
+      if (response.getResponseCode() !== 200) {
+        throw new Error("Google Drive Fehler beim Lesen der Quizhistorie: " + response.getResponseCode());
+      }
+      const parsed = JSON.parse(response.getContentText("UTF-8"));
+      if (!Array.isArray(parsed)) throw new Error("Die vorhandene Quizhistorie hat ein ungültiges Format. Sie wurde nicht überschrieben.");
+      runs = parsed;
+    }
+    const index = runs.findIndex(item => item && item.id === run.id);
+    if (index >= 0) runs[index] = run; else runs.push(run);
+    const blob = Utilities.newBlob(JSON.stringify(runs, null, 2), "application/json", QUIZ_RUNS_FILE_NAME);
+    let file;
+    if (fileId) {
+      file = Drive.Files.update({ mimeType: "application/json" }, fileId, blob, { fields: "id,name" });
+    } else {
+      file = Drive.Files.create({
+        name: QUIZ_RUNS_FILE_NAME,
+        mimeType: "application/json",
+        appProperties: { application: "NordicQuizArena", contentType: "quiz-history" }
+      }, blob, { fields: "id,name" });
+      properties.setProperty(QUIZ_RUNS_FILE_ID_PROPERTY, file.id);
+    }
+    return jsonResponse({ success: true, message: "Quizabend gespeichert", fileName: file.name, count: runs.length });
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
+}
+
+function loadQuizRuns() {
+  const fileId = PropertiesService.getScriptProperties().getProperty(QUIZ_RUNS_FILE_ID_PROPERTY);
+  if (!fileId) return jsonResponse({ success: true, data: [], message: "Noch keine Quizabende gespeichert" });
+  const response = UrlFetchApp.fetch(
+    "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media",
+    { method: "get", headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }
+  );
+  if (response.getResponseCode() !== 200) throw new Error("Google Drive Fehler beim Laden der Quizhistorie: " + response.getResponseCode());
+  const data = JSON.parse(response.getContentText("UTF-8"));
+  if (!Array.isArray(data)) throw new Error("Die Quizhistorie hat ein ungültiges Format.");
+  return jsonResponse({ success: true, data });
 }
 
 function jsonResponse(data) {

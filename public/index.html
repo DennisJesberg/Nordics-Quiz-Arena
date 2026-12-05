@@ -247,6 +247,15 @@
           </section>
         </section>
 
+        <section id="statsView" class="questions-view hidden">
+          <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Quizabend-Historie</h2><p>Abgeschlossene und laufende Quizabende werden hier dauerhaft gesammelt. Die Detailauswertungen folgen im nächsten Entwicklungsschritt.</p></div></div>
+          <section class="question-panel">
+            <div class="drive-status-row"><h3>Gespeicherte Quizabende</h3><button id="refreshQuizHistory" class="secondary" type="button">↻ Aktualisieren</button></div>
+            <p id="quizHistoryMessage" class="message" aria-live="polite">Quizabend-Historie wird geladen …</p>
+            <div id="quizHistoryList" class="quiz-history-list"><p class="empty-state">Noch keine Quizabende gespeichert.</p></div>
+          </section>
+        </section>
+
         <section id="backupView" class="backup-view hidden">
           <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Datensicherung</h2><p>Deine Fragenbibliothek zentral in deinem Google Drive sichern und bei Bedarf wiederherstellen.</p></div></div>
           <section class="question-panel drive-panel">
@@ -335,7 +344,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=1.6.41"></script>
+  <script src="/app.js?v=1.6.45"></script>
 <div id="roundAnnouncement" class="round-announcement hidden" role="status" aria-live="assertive"><div class="round-announcement-panel"><span id="roundAnnouncementKicker">RUNDE 1</span><strong id="roundAnnouncementTitle">ALLGEMEINWISSEN</strong><span>Die nächste Runde beginnt</span><div class="round-announcement-countdown" id="roundAnnouncementCountdown">5</div></div></div>
 </body>
 </html>

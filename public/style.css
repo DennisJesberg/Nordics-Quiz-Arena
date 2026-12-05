@@ -473,3 +473,13 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .round-announcement-panel strong{font-size:clamp(2rem,7vw,5rem);line-height:1.05;color:#fff;text-shadow:0 0 22px rgba(220,50,75,.38);overflow-wrap:anywhere}
 .round-announcement-panel span:nth-of-type(2){color:#c9c9ce;font-size:1.1rem}
 .round-announcement-countdown{font-size:2rem;font-weight:800;color:#ed5268}
+
+
+/* V1.6.45 – Quizabend-Historie */
+.quiz-history-list { display:grid; gap:12px; margin-top:14px; }
+.quiz-history-item { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px; border:1px solid rgba(148,163,184,.24); border-radius:12px; background:rgba(255,255,255,.025); }
+.quiz-history-item h4 { margin:0 0 5px; }
+.quiz-history-item p { margin:0; color:var(--muted,#94a3b8); font-size:.9rem; }
+.quiz-history-status { flex:0 0 auto; border-radius:999px; padding:5px 10px; font-size:.78rem; font-weight:700; background:rgba(34,197,94,.12); color:#22c55e; }
+.quiz-history-status.running { background:rgba(234,179,8,.13); color:#eab308; }
+@media(max-width:640px){.quiz-history-item{align-items:flex-start; flex-direction:column;}}

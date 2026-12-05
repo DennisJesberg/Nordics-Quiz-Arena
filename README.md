@@ -1,9 +1,19 @@
-# Nordic Quiz Arena V1.6.44 – Rundenankündigung synchronisiert
+# Nordic Quiz Arena V1.6.45 – dauerhafte Quizabend-Speicherung
 
-## Änderung
-Die 5-Sekunden-Rundenankündigung verwendet jetzt dieselbe synchronisierte Serverzeit wie der Fragen-Countdown. Dadurch wird der Wechsel von der Rundenankündigung zur ersten Frage auf PC und Handy anhand desselben serverseitigen Endzeitpunkts berechnet.
+## Grundlage
+V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
 
-Die bestehende Fragenzeit und ihre Synchronisierung wurden nicht verändert. Alle Funktionen aus V1.6.43 bleiben erhalten.
+## Änderungen
+- Jeder Quizstart erzeugt einen eigenen Quizabend-Datensatz.
+- Nach jeder ausgewerteten Frage werden Frage, Fragetyp, Kategorie, Spielerantworten, Punkte und Antwortzeiten gespeichert.
+- Beim Beenden wird der Quizabend als abgeschlossen markiert und erneut gespeichert.
+- Die Quizabend-Historie wird lokal zwischengespeichert und – wenn die Google-Drive-Anbindung aktiv ist – zusätzlich in einer separaten Datei `NordicQuizArena_Quizabend_Historie.json` gespeichert.
+- Die Master-Navigation „Statistiken“ zeigt zunächst die gespeicherten Quizabende an. Die Detailstatistiken werden in den nächsten Versionen ergänzt.
 
-## Testhinweis
-Bitte PC und Handy gleichzeitig beobachten: Beide Geräte sollten die Rundenankündigung gleichzeitig ausblenden und anschließend dieselbe erste Frage anzeigen.
+## Google Apps Script – erforderlich
+`google-drive/Code.gs` wurde um `saveQuizRun` und `loadQuizRuns` erweitert. Diese aktualisierte Datei muss in das bestehende Apps-Script-Projekt übernommen und als neue Web-App-Version bereitgestellt werden. Die vorhandene Fragenbibliothek bleibt in ihrer eigenen Drive-Datei; die Quizhistorie erhält eine separate Datei.
+
+## Hinweise
+- Ohne konfigurierte Google-Drive-Anbindung werden Quizabende nur im lokalen Dateisystem gespeichert. Auf Render ist dies kein dauerhafter Ersatz für Google Drive.
+- Google-Drive-Speicherfehler unterbrechen das laufende Quiz nicht; der lokale Zwischenstand bleibt erhalten und kann später erneut synchronisiert werden.
+- Für die vollständige dauerhafte Speicherung muss die aktualisierte Apps-Script-Version deployed sein.
