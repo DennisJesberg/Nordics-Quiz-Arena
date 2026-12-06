@@ -793,20 +793,75 @@ async function questionApi(url, options={}) {
   return data;
 }
 
+let currentQuizHistoryEntries = [];
+function appendHistoryCell(row, value, header=false) {
+  const cell = document.createElement(header ? "th" : "td");
+  cell.textContent = value === null || value === undefined || value === "" ? "–" : String(value);
+  row.append(cell);
+  return cell;
+}
+function showQuizHistoryDetail(entry) {
+  const list = $("quizHistoryList");
+  const detail = $("quizHistoryDetail");
+  if (!detail || !list) return;
+  list.classList.add("hidden");
+  detail.classList.remove("hidden");
+  detail.innerHTML = "";
+  const heading = document.createElement("div"); heading.className = "history-detail-heading";
+  const back = document.createElement("button"); back.type = "button"; back.className = "secondary"; back.textContent = "← Zurück zur Quizabend-Historie";
+  back.addEventListener("click", () => { detail.classList.add("hidden"); list.classList.remove("hidden"); });
+  const title = document.createElement("h3"); title.textContent = entry.name || "Quizabend";
+  const date = entry.startedAt ? new Date(entry.startedAt).toLocaleString("de-DE") : "Datum unbekannt";
+  const meta = document.createElement("p"); meta.className = "form-help";
+  meta.textContent = `${date} · ${entry.status === "completed" ? "Abgeschlossen" : entry.status === "running" ? "Laufend / unterbrochen" : "Gespeichert"} · ${(entry.questionResults || []).length} ausgewertete Fragen`;
+  heading.append(back, title, meta); detail.append(heading);
+
+  const playerEntries = Object.values(entry.players || {});
+  const ranked = playerEntries.sort((a,b) => (Number(b.totalPoints)||0) - (Number(a.totalPoints)||0));
+  const summaryTitle = document.createElement("h4"); summaryTitle.textContent = "Gesamtergebnis"; detail.append(summaryTitle);
+  if (!ranked.length) { const empty=document.createElement("p"); empty.className="empty-state"; empty.textContent="Für diesen Quizabend sind keine Spielerdaten gespeichert."; detail.append(empty); }
+  else {
+    const table=document.createElement("table"); table.className="history-results-table";
+    const thead=document.createElement("thead"), hr=document.createElement("tr");
+    ["Platz","Spieler","Punkte","Richtig","Falsch","Ohne Antwort"].forEach(x=>appendHistoryCell(hr,x,true)); thead.append(hr); table.append(thead);
+    const tbody=document.createElement("tbody"); let previousPoints=null, rank=0;
+    ranked.forEach((player,index)=>{ const pts=Number(player.totalPoints)||0; if(previousPoints===null||pts!==previousPoints) rank=index+1; previousPoints=pts; const tr=document.createElement("tr");
+      [rank,player.name||"Spieler",pts,player.correctCount||0,player.incorrectCount||0,player.unansweredCount||0].forEach(v=>appendHistoryCell(tr,v)); tbody.append(tr); });
+    table.append(tbody); detail.append(table);
+  }
+
+  const questions=Array.isArray(entry.questionResults)?entry.questionResults:[];
+  const qHeading=document.createElement("h4"); qHeading.className="history-questions-heading"; qHeading.textContent="Einzelauswertungen"; detail.append(qHeading);
+  if(!questions.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent="Für diesen Quizabend liegen keine Frageauswertungen vor.";detail.append(empty);}
+  questions.forEach((question,index)=>{
+    const panel=document.createElement("section");panel.className="history-question-card";
+    const qTitle=document.createElement("h5");qTitle.textContent=`Frage ${index+1}: ${question.questionText||"Frage ohne Text"}`;
+    const qMeta=document.createElement("p");qMeta.className="form-help";qMeta.textContent=`${question.category||"Allgemein"} · ${question.roundName||"Freies Quiz"}`;panel.append(qTitle,qMeta);
+    const answerTable=document.createElement("table");answerTable.className="history-results-table";
+    const head=document.createElement("thead"),row=document.createElement("tr");["Spieler","Antwort","Entfernung","Punkte"].forEach(x=>appendHistoryCell(row,x,true));head.append(row);answerTable.append(head);
+    const body=document.createElement("tbody");
+    (question.answers||[]).forEach(answer=>{const tr=document.createElement("tr");let answerText="Keine Antwort";
+      if(answer.answered){if(typeof answer.answer==="object"&&answer.answer!==null){answerText=answer.answer.text||answer.answer.name||(Number.isFinite(Number(answer.answer.lat))&&Number.isFinite(Number(answer.answer.lng))?`${Number(answer.answer.lat).toFixed(4)}, ${Number(answer.answer.lng).toFixed(4)}`:JSON.stringify(answer.answer));}else answerText=String(answer.answer??"Antwort abgegeben");}
+      const distance=answer.distanceKm===null||answer.distanceKm===undefined?"–":`${answer.distanceKm} km`;
+      [answer.playerName||"Spieler",answerText,distance,Number(answer.points)||0].forEach(v=>appendHistoryCell(tr,v));body.append(tr);});
+    answerTable.append(body);panel.append(answerTable);detail.append(panel);
+  });
+}
 function renderQuizHistory(entries) {
   const list = $("quizHistoryList");
   if (!list) return;
+  currentQuizHistoryEntries = Array.isArray(entries) ? entries : [];
   list.innerHTML = "";
-  if (!entries.length) {
+  if (!currentQuizHistoryEntries.length) {
     list.innerHTML = '<p class="empty-state">Noch keine Quizabende gespeichert. Sobald ein Quizabend gestartet und beendet wurde, erscheint er hier.</p>';
     return;
   }
-  entries.forEach(entry => {
-    const card = document.createElement("article");
-    card.className = "quiz-history-item";
+  currentQuizHistoryEntries.forEach((entry,index) => {
+    const card = document.createElement("button");
+    card.type = "button"; card.className = "quiz-history-item quiz-history-button";
+    card.setAttribute("aria-label", `Quizabend ${entry.name || "Quizabend"} öffnen`);
     const info = document.createElement("div");
-    const title = document.createElement("h4");
-    title.textContent = entry.name || "Quizabend";
+    const title = document.createElement("h4"); title.textContent = entry.name || "Quizabend";
     const details = document.createElement("p");
     const date = entry.startedAt ? new Date(entry.startedAt).toLocaleString("de-DE") : "Datum unbekannt";
     const players = Object.keys(entry.players || {}).length;
@@ -815,9 +870,11 @@ function renderQuizHistory(entries) {
     const status = document.createElement("span");
     status.className = `quiz-history-status${entry.status === "running" ? " running" : ""}`;
     status.textContent = entry.status === "completed" ? "Abgeschlossen" : entry.status === "running" ? "Laufend / unterbrochen" : "Gespeichert";
-    card.append(info, status);
-    list.append(card);
+    const openLabel=document.createElement("span");openLabel.className="history-open-label";openLabel.textContent="Details ansehen →";
+    const right=document.createElement("div");right.className="history-item-right";right.append(status,openLabel);
+    card.append(info,right); card.addEventListener("click",()=>showQuizHistoryDetail(currentQuizHistoryEntries[index])); list.append(card);
   });
+  const detail=$("quizHistoryDetail"); if(detail) detail.classList.add("hidden");
 }
 
 async function loadQuizHistory() {
