@@ -57,3 +57,8 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Ergebnisse werden synchron für alle Teilnehmer von hinten nach vorne eingeblendet; angezeigt werden Entfernung bzw. prozentuale Abweichung und Punkte.
 - Normale Fragen behalten die bisherige schlanke Auswertung und Master-Freigabe der nächsten Frage.
 - Beim Beenden des Quiz wird eine Abschlussrangliste mit Rang und Gesamtpunkten eingeblendet.
+
+## V1.6.50
+- Städteraten-Auflösung: Spieler werden nach Entfernung vom größten zum kleinsten Abstand eingeblendet.
+- Schätzfragen-Auflösung: Spieler werden nach prozentualer Abweichung von der größten zur kleinsten Abweichung eingeblendet.
+- Nicht abgegebene Antworten erscheinen jeweils zuerst; die Punkteplatzierung bleibt unabhängig von der Einblendungsreihenfolge.

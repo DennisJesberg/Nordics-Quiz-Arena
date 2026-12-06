@@ -738,7 +738,18 @@ function renderQuestionReveal(payload) {
     revealMapInstance.setView([Number(payload.target.lat),Number(payload.target.lng)],6);
     setTimeout(() => revealMapInstance?.invalidateSize(),120);
   }
-  const results = payload.results;
+  // Reveal from worst to best: map questions by greatest distance first,
+  // estimate questions by greatest percentage deviation first. Missing answers
+  // are shown first; score-based placement remains independent of reveal order.
+  const results = [...payload.results].sort((a, b) => {
+    const aAnswered = Boolean(a.answered);
+    const bAnswered = Boolean(b.answered);
+    if (aAnswered !== bAnswered) return aAnswered ? 1 : -1;
+    if (payload.questionType === "map") {
+      return (Number(b.distanceKm) || 0) - (Number(a.distanceKm) || 0);
+    }
+    return (Number(b.deviationPercent) || 0) - (Number(a.deviationPercent) || 0);
+  });
   const scoreRanks = new Map();
   [...new Set(results.map(item => Number(item.points)||0))].sort((a,b) => b-a).forEach((score, index) => scoreRanks.set(score, index+1));
   const seconds = Math.max(3, Math.min(15, Number(payload.revealSeconds) || 8));
