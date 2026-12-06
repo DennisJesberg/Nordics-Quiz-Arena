@@ -17,3 +17,9 @@ V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündig
 - Ohne konfigurierte Google-Drive-Anbindung werden Quizabende nur im lokalen Dateisystem gespeichert. Auf Render ist dies kein dauerhafter Ersatz für Google Drive.
 - Google-Drive-Speicherfehler unterbrechen das laufende Quiz nicht; der lokale Zwischenstand bleibt erhalten und kann später erneut synchronisiert werden.
 - Für die vollständige dauerhafte Speicherung muss die aktualisierte Apps-Script-Version deployed sein.
+
+
+## V1.6.45.2 – Multiple-Choice-Zeilenumbruch-Fix
+- Korrigiert das Einlesen der Antwortmöglichkeiten anhand echter Zeilenumbrüche.
+- Korrigiert das Wiederbefüllen des Antwortfeldes beim Bearbeiten einer Frage.
+- Leerzeilen werden weiterhin ignoriert; die serverseitige Mindestanzahlprüfung bleibt bestehen.

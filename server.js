@@ -361,33 +361,12 @@ async function loadCloudStoreIfLocalQuestionsMissing(store) {
 
 async function driveRequest(payload) {
   if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) throw new Error("Google Drive ist noch nicht eingerichtet.");
-
-  const requestBody = JSON.stringify({ ...payload, token: DRIVE_SYNC_TOKEN });
-  let response = await fetch(DRIVE_SYNC_URL, {
+  const response = await fetch(DRIVE_SYNC_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: requestBody,
-    // Apps Script redirects POST requests to script.googleusercontent.com.
-    // Following a 302 automatically can turn POST into GET and cause HTTP 405.
-    redirect: "manual"
+    body: JSON.stringify({ ...payload, token: DRIVE_SYNC_TOKEN }),
+    redirect: "follow"
   });
-
-  if ([301, 302, 303, 307, 308].includes(response.status)) {
-    const redirectUrl = response.headers.get("location");
-    if (!redirectUrl) throw new Error("Google Drive hat eine Weiterleitung ohne Zieladresse zurückgegeben.");
-    const preservePost = response.status === 307 || response.status === 308;
-    response = await fetch(new URL(redirectUrl, DRIVE_SYNC_URL), preservePost ? {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: requestBody,
-      redirect: "follow"
-    } : {
-      // Google Apps Script's redirect target returns the JSON result on GET.
-      method: "GET",
-      redirect: "follow"
-    });
-  }
-
   if (!response.ok) throw new Error(`Google Drive antwortet mit HTTP ${response.status}.`);
   const result = await response.json();
   // Apps Script liefert success:true; ältere Bridge-Versionen nutzten ok:true.
