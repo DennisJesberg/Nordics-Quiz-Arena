@@ -1072,16 +1072,21 @@ io.on("connection", socket => {
     }
 
     const view = roomView(room);
-    callback({ ok: true, room: view });
-    io.to(roomCode).emit("room:update", view);
-    io.to(roomCode).emit("quiz:status", { status: room.quiz.status });
+    let finalResults = null;
     if (action === "end") {
       const ranked = [...room.players.entries()].map(([id, player]) => ({ playerId:id, playerName:player.name, points:Number(player.points)||0 }))
         .sort((a,b) => b.points-a.points || a.playerName.localeCompare(b.playerName, "de"));
       let previous = null, rank = 0;
       ranked.forEach((item, index) => { if (previous === null || item.points !== previous) rank = index + 1; item.rank = rank; previous = item.points; });
-      io.to(roomCode).emit("quiz:final-results", { results:ranked, quizName:room.quizRun?.name || "Quizabend", serverTime:Date.now() });
+      finalResults = { results:ranked, quizName:room.quizRun?.name || "Quizabend", serverTime:Date.now() };
     }
+    // Die Abschlussdaten gehen sowohl direkt an den auslösenden Master als auch
+    // als Socket-Ereignis an alle Teilnehmer. So hängt die Master-Anzeige nicht
+    // ausschließlich vom separaten Broadcast ab.
+    callback({ ok: true, room: view, ...(finalResults ? { finalResults } : {}) });
+    io.to(roomCode).emit("room:update", view);
+    io.to(roomCode).emit("quiz:status", { status: room.quiz.status });
+    if (finalResults) io.to(roomCode).emit("quiz:final-results", finalResults);
   });
 
   socket.on("host:advance-prepared-quiz", ({ code } = {}, callback = () => {}) => {

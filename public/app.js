@@ -532,7 +532,10 @@ function sendQuizControl(action) {
       latestRoom = result.room;
       renderQuizControls(result.room.quiz);
     }
-    $("quizControlMessage").textContent = "Status wurde an alle Spieler übertragen.";
+    if (action === "end" && result?.finalResults) renderFinalResults(result.finalResults);
+    $("quizControlMessage").textContent = action === "end"
+      ? "Quiz beendet – Abschlussrangliste wurde geöffnet."
+      : "Status wurde an alle Spieler übertragen.";
   });
 }
 
@@ -787,7 +790,7 @@ function renderQuestionReveal(payload) {
 socket.on("quiz:question", question => { syncServerClock(question?.serverTime); if (role === "player" || (role === "host" && masterPlayerId)) renderCurrentQuestion(question); });
 socket.on("quiz:question-ended", () => { if (latestRoom?.currentQuestion && (role === "player" || (role === "host" && masterPlayerId))) { latestRoom.currentQuestion.status = "time_up"; renderCurrentQuestion(latestRoom.currentQuestion); } });
 socket.on("quiz:question-reveal", payload => { syncServerClock(payload?.serverTime); renderQuestionReveal(payload); });
-socket.on("quiz:final-results", payload => {
+function renderFinalResults(payload) {
   if (revealInterval) { clearInterval(revealInterval); revealInterval = null; }
   const panel = $("questionReveal");
   if (!panel) return;
@@ -799,13 +802,16 @@ socket.on("quiz:final-results", payload => {
   $("revealActivePlayer").textContent = "Endstand";
   $("revealPlayerResult").textContent = `${payload?.results?.length || 0} Spieler · Gesamtrangliste`;
   $("revealProgressBar").style.width = "100%";
-  const standings = $("revealStandings"); standings.innerHTML = "";
+  const standings = $("revealStandings");
+  if (!standings) return;
+  standings.innerHTML = "";
   (payload?.results || []).forEach(item => {
     const row = document.createElement("div"); row.className = "reveal-standing-row";
     row.textContent = `${item.rank}. ${item.playerName} · ${item.points} Punkte`;
     standings.append(row);
   });
-});
+}
+socket.on("quiz:final-results", renderFinalResults);
 
 socket.on("player:removed", data => {
   if (questionTimerInterval) clearInterval(questionTimerInterval);

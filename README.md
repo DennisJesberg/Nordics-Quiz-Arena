@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.49 – zeitgesteuerte Ergebnispräsentation
+# Nordic Quiz Arena V1.6.51 – Abschlussauswertung-Fix
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -62,3 +62,10 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Städteraten-Auflösung: Spieler werden nach Entfernung vom größten zum kleinsten Abstand eingeblendet.
 - Schätzfragen-Auflösung: Spieler werden nach prozentualer Abweichung von der größten zur kleinsten Abweichung eingeblendet.
 - Nicht abgegebene Antworten erscheinen jeweils zuerst; die Punkteplatzierung bleibt unabhängig von der Einblendungsreihenfolge.
+
+
+## V1.6.51 – Abschlussauswertung zuverlässig öffnen
+- Der Server erstellt die Abschlussrangliste beim Beenden des Quiz und übergibt sie direkt in der Bestätigung an den Master.
+- Die Master-Ansicht öffnet die Abschlussanzeige unmittelbar aus dieser Rückmeldung; sie ist nicht mehr ausschließlich vom separaten Socket-Broadcast abhängig.
+- Die Abschlussrangliste wird weiterhin zusätzlich an alle Teilnehmer der Lobby übertragen.
+- Server- und Client-JavaScript wurden mit `node --check` auf Syntaxfehler geprüft. Ein vollständiger Live-Test mit mehreren Browsern steht noch aus.
