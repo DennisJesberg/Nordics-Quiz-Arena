@@ -757,6 +757,7 @@ document.querySelectorAll(".nav-item").forEach(button => {
     if (view === "stats") {
       $("navNotice").classList.add("hidden");
       $("statsView").classList.remove("hidden");
+      setStatsTab("players");
       loadQuizHistory();
       return;
     }
@@ -877,21 +878,118 @@ function renderQuizHistory(entries) {
   const detail=$("quizHistoryDetail"); if(detail) detail.classList.add("hidden");
 }
 
+let playerOverviewEntries = [];
+function buildPlayerOverview(entries) {
+  const players = new Map();
+  const completedRuns = (entries || []).filter(run => run && run.status !== "running");
+  completedRuns.forEach(run => {
+    const runPlayers = Object.values(run.players || {});
+    const pointsByName = new Map();
+    runPlayers.forEach(p => {
+      const name = String(p.name || "Spieler").trim();
+      if (!name) return;
+      const key = name.toLocaleLowerCase("de-DE");
+      if (!players.has(key)) players.set(key, { key, name, games: 0, points: 0, correct: 0, incorrect: 0, unanswered: 0, responseTimes: [], wins: 0, podiums: 0, placements: [], categories: {}, events: [], bestPoints: 0 });
+      const item = players.get(key);
+      item.games++;
+      item.points += Number(p.totalPoints) || 0;
+      item.correct += Number(p.correctCount) || 0;
+      item.incorrect += Number(p.incorrectCount) || 0;
+      item.unanswered += Number(p.unansweredCount) || 0;
+      (Array.isArray(p.responseTimesMs) ? p.responseTimesMs : []).forEach(t => { if (Number.isFinite(Number(t))) item.responseTimes.push(Number(t)); });
+      item.bestPoints = Math.max(item.bestPoints, Number(p.totalPoints) || 0);
+      pointsByName.set(key, Number(p.totalPoints) || 0);
+      item.events.push({ id: run.id || `${run.startedAt || ""}:${run.name || ""}`, name: run.name || "Quizabend", date: run.startedAt || run.endedAt || "", points: Number(p.totalPoints) || 0, status: run.status || "saved", placement: null });
+    });
+    const sorted = [...pointsByName.entries()].sort((a,b) => b[1] - a[1]);
+    let last = null, rank = 0;
+    sorted.forEach(([key, pts], index) => {
+      if (last === null || pts !== last) rank = index + 1;
+      last = pts;
+      const item = players.get(key);
+      if (!item) return;
+      item.placements.push(rank);
+      if (rank === 1) item.wins++;
+      if (rank <= 3) item.podiums++;
+      const eventId = run.id || `${run.startedAt || ""}:${run.name || ""}`;
+      const event = [...item.events].reverse().find(e => e.id === eventId);
+      if (event) event.placement = rank;
+    });
+    (run.questionResults || []).forEach(q => (q.answers || []).forEach(a => {
+      const key = String(a.playerName || "Spieler").trim().toLocaleLowerCase("de-DE");
+      const item = players.get(key);
+      if (!item) return;
+      const cat = q.category || "Allgemein";
+      if (!item.categories[cat]) item.categories[cat] = { points: 0, questions: 0 };
+      item.categories[cat].points += Number(a.points) || 0;
+      item.categories[cat].questions++;
+    }));
+  });
+  return [...players.values()].map(p => {
+    const total = p.correct + p.incorrect + p.unanswered;
+    p.accuracy = total ? Math.round(p.correct / total * 100) : 0;
+    p.averageResponseMs = p.responseTimes.length ? Math.round(p.responseTimes.reduce((a,b)=>a+b,0)/p.responseTimes.length) : null;
+    p.averagePoints = p.games ? Math.round(p.points / p.games) : 0;
+    p.events.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    return p;
+  });
+}
+function showPlayerOverviewDetail(player) {
+  const list=$("playerOverviewList"), detail=$("playerOverviewDetail"); if(!list||!detail)return;
+  list.classList.add("hidden"); detail.classList.remove("hidden"); detail.innerHTML="";
+  const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="← Zurück zur Spielerübersicht";back.addEventListener("click",()=>{detail.classList.add("hidden");list.classList.remove("hidden");});
+  const title=document.createElement("h3");title.textContent=player.name;
+  const heading=document.createElement("div");heading.className="history-detail-heading";heading.append(back,title);detail.append(heading);
+  const metrics=[ ["Quizabende",player.games], ["Gesamtpunkte",player.points], ["Ø Punkte je Quizabend",player.averagePoints], ["1. Plätze",player.wins], ["Podiumsplätze",player.podiums], ["Trefferquote",`${player.accuracy}%`], ["Richtige Antworten",player.correct], ["Falsche Antworten",player.incorrect], ["Ohne Antwort",player.unanswered], ["Beste Punktzahl",player.bestPoints], ["Ø Antwortzeit",player.averageResponseMs===null?"Keine Daten":`${(player.averageResponseMs/1000).toFixed(1).replace(".",",")} s`] ];
+  const grid=document.createElement("div");grid.className="player-stat-grid";metrics.forEach(([label,value])=>{const box=document.createElement("div");box.className="player-stat-tile";const strong=document.createElement("strong");strong.textContent=value;const span=document.createElement("span");span.textContent=label;box.append(strong,span);grid.append(box);});detail.append(grid);
+  const catTitle=document.createElement("h4");catTitle.textContent="Punkte nach Kategorien";detail.append(catTitle);
+  const cats=Object.entries(player.categories).sort((a,b)=>b[1].points-a[1].points);
+  if(cats.length){const table=document.createElement("table");table.className="history-results-table";const head=document.createElement("tr");["Kategorie","Punkte","Fragen"].forEach(x=>appendHistoryCell(head,x,true));const thead=document.createElement("thead");thead.append(head);table.append(thead);const body=document.createElement("tbody");cats.forEach(([name,data])=>{const row=document.createElement("tr");[name,data.points,data.questions].forEach(v=>appendHistoryCell(row,v));body.append(row);});table.append(body);detail.append(table);}else{const empty=document.createElement("p");empty.className="empty-state";empty.textContent="Für diesen Spieler liegen noch keine Kategorieauswertungen vor.";detail.append(empty);}
+  const eventTitle=document.createElement("h4");eventTitle.textContent="Quizabend-Verlauf";detail.append(eventTitle);
+  const table=document.createElement("table");table.className="history-results-table";const thead=document.createElement("thead"),hr=document.createElement("tr");["Quizabend","Datum","Punkte","Platz"].forEach(x=>appendHistoryCell(hr,x,true));thead.append(hr);table.append(thead);const body=document.createElement("tbody");
+  player.events.forEach(event=>{const row=document.createElement("tr");[event.name,event.date?new Date(event.date).toLocaleDateString("de-DE"):"–",event.points,event.placement??"–"].forEach(v=>appendHistoryCell(row,v));body.append(row);});table.append(body);detail.append(table);
+}
+function renderPlayerOverview() {
+  const list=$("playerOverviewList"); if(!list)return;
+  const query=($("playerOverviewSearch")?.value||"").trim().toLocaleLowerCase("de-DE");
+  const sort=$("playerOverviewSort")?.value||"points";
+  const rows=playerOverviewEntries.filter(p=>p.name.toLocaleLowerCase("de-DE").includes(query));
+  rows.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name,"de"):sort==="wins"?b.wins-a.wins||b.points-a.points:sort==="games"?b.games-a.games||b.points-a.points:sort==="accuracy"?b.accuracy-a.accuracy||b.points-a.points:b.points-a.points);
+  list.innerHTML="";
+  if(!rows.length){const empty=document.createElement("p");empty.className="empty-state";empty.textContent=playerOverviewEntries.length?"Keine passenden Spieler gefunden.":"Noch keine abgeschlossenen Quizabende mit Spielerdaten vorhanden.";list.append(empty);return;}
+  rows.forEach((player,index)=>{const card=document.createElement("button");card.type="button";card.className="quiz-history-item quiz-history-button";const info=document.createElement("div");const name=document.createElement("h4");name.textContent=player.name;const meta=document.createElement("p");meta.textContent=`${player.games} Quizabende · ${player.wins} erste Plätze · ${player.accuracy}% Trefferquote`;info.append(name,meta);const right=document.createElement("div");right.className="history-item-right";const points=document.createElement("strong");points.textContent=`${player.points.toLocaleString("de-DE")} Punkte`;const open=document.createElement("span");open.className="history-open-label";open.textContent="Spielerdetails ansehen →";right.append(points,open);card.append(info,right);card.addEventListener("click",()=>showPlayerOverviewDetail(player));list.append(card);});
+}
 async function loadQuizHistory() {
   const message = $("quizHistoryMessage");
   if (message) { message.textContent = "Quizabend-Historie wird geladen …"; message.className = "message"; }
   try {
     const data = await questionApi("/api/master/quiz-history");
-    renderQuizHistory(Array.isArray(data.quizEvenings) ? data.quizEvenings : []);
-    if (message) {
-      message.textContent = data.warning || (data.source === "google_drive" ? "Quizabend-Historie aus Google Drive geladen." : "Quizabend-Historie aus lokalem Zwischenspeicher geladen.");
-      message.className = "message" + (data.warning ? " question-message-error" : " question-message-success");
-    }
+    const entries = Array.isArray(data.quizEvenings) ? data.quizEvenings : [];
+    renderQuizHistory(entries);
+    playerOverviewEntries = buildPlayerOverview(entries);
+    renderPlayerOverview();
+    const statusText = data.warning || (data.source === "google_drive" ? "Quizabend-Historie und Spielerstatistik aus Google Drive geladen." : "Quizabend-Historie aus lokalem Zwischenspeicher geladen.");
+    if (message) { message.textContent = statusText; message.className = "message" + (data.warning ? " question-message-error" : " question-message-success"); }
+    const playerMessage=$("playerOverviewMessage"); if(playerMessage){playerMessage.textContent=statusText;playerMessage.className="message"+(data.warning?" question-message-error":" question-message-success");}
   } catch (error) {
     if (message) { message.textContent = error.message; message.className = "message question-message-error"; }
+    const playerMessage=$("playerOverviewMessage");if(playerMessage){playerMessage.textContent=error.message;playerMessage.className="message question-message-error";}
   }
 }
 if ($("refreshQuizHistory")) $("refreshQuizHistory").addEventListener("click", loadQuizHistory);
+if ($("refreshPlayerOverview")) $("refreshPlayerOverview").addEventListener("click", loadQuizHistory);
+if ($("playerOverviewSearch")) $("playerOverviewSearch").addEventListener("input", renderPlayerOverview);
+if ($("playerOverviewSort")) $("playerOverviewSort").addEventListener("change", renderPlayerOverview);
+function setStatsTab(tab) {
+  const players=tab==="players";
+  $("playerOverviewPanel")?.classList.toggle("hidden",!players);
+  $("quizHistoryPanel")?.classList.toggle("hidden",players);
+  $("showPlayerOverview")?.classList.toggle("primary",players);$("showPlayerOverview")?.classList.toggle("secondary",!players);
+  $("showQuizHistory")?.classList.toggle("primary",!players);$("showQuizHistory")?.classList.toggle("secondary",players);
+  $("showPlayerOverview")?.setAttribute("aria-pressed",String(players));$("showQuizHistory")?.setAttribute("aria-pressed",String(!players));
+}
+$("showPlayerOverview")?.addEventListener("click",()=>setStatsTab("players"));
+$("showQuizHistory")?.addEventListener("click",()=>setStatsTab("history"));
 function setQuestionMessage(message, kind="") {
   const el=$("questionMessage"); if (!el) return;
   el.textContent=message; el.className="message"+(kind?` question-message-${kind}`:"");

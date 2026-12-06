@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.45 – dauerhafte Quizabend-Speicherung
+# Nordic Quiz Arena V1.6.46 – dauerhafte Quizabend-Speicherung
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -19,13 +19,13 @@ V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündig
 - Für die vollständige dauerhafte Speicherung muss die aktualisierte Apps-Script-Version deployed sein.
 
 
-## V1.6.45.2 – Multiple-Choice-Zeilenumbruch-Fix
+## V1.6.46.2 – Multiple-Choice-Zeilenumbruch-Fix
 - Korrigiert das Einlesen der Antwortmöglichkeiten anhand echter Zeilenumbrüche.
 - Korrigiert das Wiederbefüllen des Antwortfeldes beim Bearbeiten einer Frage.
 - Leerzeilen werden weiterhin ignoriert; die serverseitige Mindestanzahlprüfung bleibt bestehen.
 
 
-## V1.6.45.3 – Quizabend-Detailansicht
+## V1.6.46.3 – Quizabend-Detailansicht
 - Einträge in der Quizabend-Historie sind anklickbar.
 - Detailansicht zeigt Gesamtergebnis mit Rangfolge sowie Einzelauswertungen je Frage.
 - Die Daten werden aus den bereits geladenen Quizabend-Datensätzen angezeigt; keine Änderung an der Google-Drive-Speicherlogik.

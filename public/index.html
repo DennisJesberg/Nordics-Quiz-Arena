@@ -248,8 +248,23 @@
         </section>
 
         <section id="statsView" class="questions-view hidden">
-          <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Quizabend-Historie</h2><p>Hier findest du gespeicherte Quizabende mit Spielergebnissen und Einzelauswertungen. Wähle einen Eintrag, um die Details zu öffnen.</p></div></div>
-          <section class="question-panel">
+          <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Statistiken</h2><p>Langfristige Spielerleistungen und einzelne Quizabende – ausschließlich für den Master.</p></div></div>
+          <div class="stats-tabs" role="tablist" aria-label="Statistikansicht">
+            <button id="showPlayerOverview" class="primary" type="button" aria-pressed="true">♟ Spielerübersicht</button>
+            <button id="showQuizHistory" class="secondary" type="button" aria-pressed="false">▤ Quizabend-Historie</button>
+          </div>
+          <section id="playerOverviewPanel" class="question-panel">
+            <div class="drive-status-row"><h3>Spieler – Gesamtübersicht</h3><button id="refreshPlayerOverview" class="secondary" type="button">↻ Aktualisieren</button></div>
+            <p class="form-help">Spieler werden anhand ihres Spielernamens über alle gespeicherten Quizabende zusammengeführt. Laufende Quizabende werden nicht in die Langzeitwerte eingerechnet.</p>
+            <div class="player-overview-tools">
+              <input id="playerOverviewSearch" type="search" placeholder="Spieler suchen …" aria-label="Spieler suchen">
+              <select id="playerOverviewSort" aria-label="Spieler sortieren"><option value="points">Nach Gesamtpunkten</option><option value="wins">Nach 1. Plätzen</option><option value="games">Nach Quizabenden</option><option value="accuracy">Nach Trefferquote</option><option value="name">Nach Namen</option></select>
+            </div>
+            <p id="playerOverviewMessage" class="message" aria-live="polite">Spielerübersicht wird geladen …</p>
+            <div id="playerOverviewList" class="quiz-history-list"><p class="empty-state">Spielerübersicht wird geladen …</p></div>
+            <div id="playerOverviewDetail" class="quiz-history-detail hidden"></div>
+          </section>
+          <section id="quizHistoryPanel" class="question-panel hidden">
             <div class="drive-status-row"><h3>Gespeicherte Quizabende</h3><button id="refreshQuizHistory" class="secondary" type="button">↻ Aktualisieren</button></div>
             <p id="quizHistoryMessage" class="message" aria-live="polite">Quizabend-Historie wird geladen …</p>
             <div id="quizHistoryList" class="quiz-history-list"><p class="empty-state">Noch keine Quizabende gespeichert.</p></div>

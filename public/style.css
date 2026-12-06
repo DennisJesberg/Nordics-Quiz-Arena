@@ -499,3 +499,13 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .history-question-card h5{margin:0 0 5px;font-size:1rem;}
 .history-questions-heading{margin-top:26px;}
 @media(max-width:640px){.history-item-right{align-items:flex-start;flex-direction:column;}.history-results-table{font-size:.82rem;}.history-results-table th,.history-results-table td{padding:8px 6px;}}
+
+/* V1.6.46 – langfristige Spielerübersicht */
+.stats-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.player-overview-tools{display:grid;grid-template-columns:minmax(180px,1fr) minmax(190px,260px);gap:10px;margin:14px 0}
+.player-overview-tools input,.player-overview-tools select{width:100%;min-width:0}
+.player-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0 24px}
+.player-stat-tile{display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(255,255,255,.025)}
+.player-stat-tile strong{font-size:1.35rem;color:var(--text,#f5f5f5)}
+.player-stat-tile span{font-size:.82rem;color:var(--muted,#94a3b8)}
+@media(max-width:640px){.player-overview-tools{grid-template-columns:1fr}.stats-tabs button{flex:1}}
