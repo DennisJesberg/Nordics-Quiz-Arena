@@ -29,3 +29,16 @@ V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündig
 - Einträge in der Quizabend-Historie sind anklickbar.
 - Detailansicht zeigt Gesamtergebnis mit Rangfolge sowie Einzelauswertungen je Frage.
 - Die Daten werden aus den bereits geladenen Quizabend-Datensätzen angezeigt; keine Änderung an der Google-Drive-Speicherlogik.
+
+
+## V1.6.47 – Spielerstatistik und Profilverwaltung
+- Quizabende mit 0 Punkten bleiben als Teilnahme im Verlauf sichtbar, erzeugen aber keine erste oder Podiumsplatzierung.
+- Einzelne Spielerprofile können aus der zentralen Spielerübersicht vollständig gelöscht werden.
+- Beim Löschen werden die Spielerzusammenfassungen und zugehörigen Antworten aus allen gespeicherten Quizabenden entfernt; andere Spieler bleiben erhalten.
+- Löschvorgang mit Sicherheitsabfrage im Detailprofil.
+- Neue Google-Apps-Script-Aktion `replaceQuizRuns` speichert die bereinigte Quizhistorie zentral in Google Drive.
+- Die zentrale Löschung wird bei aktivierter Google-Drive-Anbindung nur bestätigt, wenn die Historie geladen und die Änderung erfolgreich gespeichert werden konnte.
+- Versionsnummer auf 1.6.47 aktualisiert.
+
+### Google Apps Script – erforderlich für zentrale Löschung
+Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Projekt übernommen und als neue Web-App-Version bereitgestellt werden. Danach verwendet Render die Aktion `replaceQuizRuns`, um gelöschte Spieler auch aus der zentralen Quizabend-Historie zu entfernen.

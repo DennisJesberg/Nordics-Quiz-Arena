@@ -470,6 +470,88 @@ app.get("/api/master/quiz-history", requireMaster, async (req, res) => {
   }
 });
 
+app.delete("/api/master/players/:name", requireMaster, async (req, res) => {
+  const requestedName = String(req.params.name || "").trim().replace(/\\s+/g, " ");
+  const targetKey = normalizeName(requestedName);
+  if (!targetKey) return res.status(400).json({ error: "Ungültiger Spielername." });
+
+  let runs;
+  let source = "local";
+  if (DRIVE_SYNC_URL && DRIVE_SYNC_TOKEN) {
+    try {
+      const result = await driveRequest({ action: "loadQuizRuns" });
+      if (!Array.isArray(result.data)) throw new Error("Die Google-Drive-Quizhistorie hat ein ungültiges Format.");
+      // Wie beim normalen Laden werden Cloud- und lokale Datensätze anhand ihrer
+      // Aktualität zusammengeführt, damit noch nicht synchronisierte lokale Abende
+      // bei der Profil-Löschung nicht verloren gehen.
+      const merged = new Map();
+      for (const item of [...result.data, ...readLocalQuizHistory()]) {
+        if (!item || !item.id) continue;
+        const existing = merged.get(item.id);
+        const itemDate = String(item.updatedAt || item.endedAt || item.startedAt || "");
+        const existingDate = String(existing?.updatedAt || existing?.endedAt || existing?.startedAt || "");
+        if (!existing || itemDate >= existingDate) merged.set(item.id, item);
+      }
+      runs = [...merged.values()];
+      source = "google_drive";
+    } catch (error) {
+      return res.status(502).json({ error: `Spieler konnte nicht sicher gelöscht werden, weil die Google-Drive-Historie nicht geladen werden konnte: ${error.message}` });
+    }
+  } else {
+    runs = readLocalQuizHistory();
+  }
+
+  let removedEntries = 0;
+  let removedAnswers = 0;
+  const updatedRuns = runs.map(run => {
+    if (!run || typeof run !== "object") return run;
+    const next = { ...run };
+    if (next.players && typeof next.players === "object" && !Array.isArray(next.players)) {
+      for (const [id, player] of Object.entries(next.players)) {
+        if (normalizeName(player?.name) === targetKey) {
+          delete next.players[id];
+          removedEntries++;
+        }
+      }
+    }
+    if (Array.isArray(next.questionResults)) {
+      next.questionResults = next.questionResults.map(question => {
+        if (!question || !Array.isArray(question.answers)) return question;
+        const before = question.answers.length;
+        const answers = question.answers.filter(answer => normalizeName(answer?.playerName) !== targetKey);
+        removedAnswers += before - answers.length;
+        return { ...question, answers };
+      });
+    }
+    if (Number.isFinite(Number(next.playerCount))) {
+      next.playerCount = Object.keys(next.players || {}).length;
+    }
+    next.updatedAt = new Date().toISOString();
+    return next;
+  });
+
+  if (!removedEntries && !removedAnswers) {
+    return res.status(404).json({ error: `Für „${requestedName}“ wurden keine gespeicherten Spielerdaten gefunden.` });
+  }
+
+  try {
+    if (source === "google_drive") {
+      // Erst die zentrale Historie erfolgreich aktualisieren, danach den lokalen Cache.
+      await driveRequest({ action: "replaceQuizRuns", data: updatedRuns });
+    }
+    writeLocalQuizHistory(updatedRuns);
+    return res.json({
+      ok: true,
+      source,
+      removedEntries,
+      removedAnswers,
+      message: `Spieler „${requestedName}“ wurde aus ${removedEntries} Quizabend-Datensätzen und ${removedAnswers} Antwortdatensätzen entfernt.`
+    });
+  } catch (error) {
+    return res.status(502).json({ error: `Die zentrale Quizhistorie konnte nicht aktualisiert werden: ${error.message}` });
+  }
+});
+
 app.get("/api/master/locations", requireMaster, async (req, res) => {
   let store = readQuestionStore();
   store = await loadCloudStoreIfLocalQuestionsMissing(store);

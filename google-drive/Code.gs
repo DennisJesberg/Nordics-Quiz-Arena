@@ -19,6 +19,7 @@ function doPost(e) {
     if (request.action === "load") return loadQuestions();
     if (request.action === "saveQuizRun") return saveQuizRun(request.data);
     if (request.action === "loadQuizRuns") return loadQuizRuns();
+    if (request.action === "replaceQuizRuns") return replaceQuizRuns(request.data);
     return jsonResponse({ success: false, error: "Unbekannte Aktion" });
   } catch (error) {
     return jsonResponse({ success: false, error: String(error.message || error) });
@@ -120,6 +121,34 @@ function loadQuizRuns() {
   const data = JSON.parse(response.getContentText("UTF-8"));
   if (!Array.isArray(data)) throw new Error("Die Quizhistorie hat ein ungültiges Format.");
   return jsonResponse({ success: true, data });
+}
+
+
+function replaceQuizRuns(runs) {
+  if (!Array.isArray(runs)) {
+    return jsonResponse({ success: false, error: "Ungültige Quizhistorie erhalten" });
+  }
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const properties = PropertiesService.getScriptProperties();
+    const fileId = properties.getProperty(QUIZ_RUNS_FILE_ID_PROPERTY);
+    const blob = Utilities.newBlob(JSON.stringify(runs, null, 2), "application/json", QUIZ_RUNS_FILE_NAME);
+    let file;
+    if (fileId) {
+      file = Drive.Files.update({ mimeType: "application/json" }, fileId, blob, { fields: "id,name" });
+    } else {
+      file = Drive.Files.create({
+        name: QUIZ_RUNS_FILE_NAME,
+        mimeType: "application/json",
+        appProperties: { application: "NordicQuizArena", contentType: "quiz-history" }
+      }, blob, { fields: "id,name" });
+      properties.setProperty(QUIZ_RUNS_FILE_ID_PROPERTY, file.id);
+    }
+    return jsonResponse({ success: true, message: "Spielerbereinigte Quizhistorie gespeichert", fileName: file.name, count: runs.length });
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
 }
 
 function jsonResponse(data) {

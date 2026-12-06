@@ -901,7 +901,12 @@ function buildPlayerOverview(entries) {
       pointsByName.set(key, Number(p.totalPoints) || 0);
       item.events.push({ id: run.id || `${run.startedAt || ""}:${run.name || ""}`, name: run.name || "Quizabend", date: run.startedAt || run.endedAt || "", points: Number(p.totalPoints) || 0, status: run.status || "saved", placement: null });
     });
-    const sorted = [...pointsByName.entries()].sort((a,b) => b[1] - a[1]);
+    // Nur Spieler mit tatsächlich erzielten Punkten erhalten eine Platzierung.
+    // Ein Quizabend ohne gewertete Punkte bleibt als Teilnahme sichtbar,
+    // erzeugt aber keinen künstlichen ersten Platz oder Podiumsplatz.
+    const sorted = [...pointsByName.entries()]
+      .filter(([, pts]) => pts > 0)
+      .sort((a,b) => b[1] - a[1]);
     let last = null, rank = 0;
     sorted.forEach(([key, pts], index) => {
       if (last === null || pts !== last) rank = index + 1;
@@ -939,7 +944,26 @@ function showPlayerOverviewDetail(player) {
   list.classList.add("hidden"); detail.classList.remove("hidden"); detail.innerHTML="";
   const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="← Zurück zur Spielerübersicht";back.addEventListener("click",()=>{detail.classList.add("hidden");list.classList.remove("hidden");});
   const title=document.createElement("h3");title.textContent=player.name;
-  const heading=document.createElement("div");heading.className="history-detail-heading";heading.append(back,title);detail.append(heading);
+  const deleteButton=document.createElement("button");
+  deleteButton.type="button";deleteButton.className="danger-button";
+  deleteButton.textContent="Spielerprofil vollständig löschen";
+  deleteButton.addEventListener("click",async()=>{
+    const confirmed=window.confirm(`Spieler „${player.name}“ wirklich vollständig löschen? Dabei werden alle Quizabend-Teilnahmen, Antworten und Statistiken dieses Spielernamens entfernt. Andere Spieler bleiben erhalten. Dieser Vorgang kann nicht rückgängig gemacht werden.`);
+    if(!confirmed)return;
+    deleteButton.disabled=true;deleteButton.textContent="Wird gelöscht …";
+    try{
+      const result=await questionApi(`/api/master/players/${encodeURIComponent(player.name)}`,{method:"DELETE"});
+      const message=$("playerOverviewMessage");
+      if(message){message.textContent=result.message||"Spielerprofil wurde gelöscht.";message.className="message question-message-success";}
+      await loadQuizHistory();
+      detail.classList.add("hidden");list.classList.remove("hidden");
+    }catch(error){
+      deleteButton.disabled=false;deleteButton.textContent="Spielerprofil vollständig löschen";
+      const message=$("playerOverviewMessage");
+      if(message){message.textContent=error.message;message.className="message question-message-error";}
+    }
+  });
+  const heading=document.createElement("div");heading.className="history-detail-heading";heading.append(back,title,deleteButton);detail.append(heading);
   const metrics=[ ["Quizabende",player.games], ["Gesamtpunkte",player.points], ["Ø Punkte je Quizabend",player.averagePoints], ["1. Plätze",player.wins], ["Podiumsplätze",player.podiums], ["Trefferquote",`${player.accuracy}%`], ["Richtige Antworten",player.correct], ["Falsche Antworten",player.incorrect], ["Ohne Antwort",player.unanswered], ["Beste Punktzahl",player.bestPoints], ["Ø Antwortzeit",player.averageResponseMs===null?"Keine Daten":`${(player.averageResponseMs/1000).toFixed(1).replace(".",",")} s`] ];
   const grid=document.createElement("div");grid.className="player-stat-grid";metrics.forEach(([label,value])=>{const box=document.createElement("div");box.className="player-stat-tile";const strong=document.createElement("strong");strong.textContent=value;const span=document.createElement("span");span.textContent=label;box.append(strong,span);grid.append(box);});detail.append(grid);
   const catTitle=document.createElement("h4");catTitle.textContent="Punkte nach Kategorien";detail.append(catTitle);
