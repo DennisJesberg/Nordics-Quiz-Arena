@@ -8,6 +8,11 @@ let masterPlayerId = null;
 let latestRoom = null;
 let questionTimerInterval = null;
 let serverClockOffsetMs = 0;
+let revealInterval = null;
+let revealMapInstance = null;
+let revealMapTargetLayer = null;
+let revealMapPlayerLayers = [];
+let revealMapLastIndex = -1;
 
 function syncServerClock(serverTime) {
   const value = Number(serverTime);
@@ -542,6 +547,7 @@ function updateMasterDashboard(room) {
   $("masterPlays").checked = room.settings?.masterPlays !== false;
   $("timeVal").textContent = room.settings?.answerTime ?? 20;
   $("pointsVal").textContent = room.settings?.pointsPerQuestion ?? 100;
+  $("revealTimeVal").textContent = room.settings?.resultRevealSeconds ?? 8;
   renderPlayers(room.players, $("dashboardPlayers"), true);
   renderMasterRanking(room.players);
   const masterPlayer = room.players.find(player => player.isMasterPlayer);
@@ -564,12 +570,15 @@ function saveMasterSettings() {
   socket.emit("host:update-settings", { code, settings: {
     masterPlays: $("masterPlays").checked,
     answerTime: Number($("timeVal").textContent),
-    pointsPerQuestion: Number($("pointsVal").textContent)
+    pointsPerQuestion: Number($("pointsVal").textContent),
+    resultRevealSeconds: Number($("revealTimeVal").textContent)
   }}, result => {
     if (result?.error) alert(result.error);
     else if (result?.room) updateMasterDashboard(result.room);
   });
 }
+$("revealMinus").onclick = () => { $("revealTimeVal").textContent = Math.max(3, Number($("revealTimeVal").textContent || 8) - 1); saveMasterSettings(); };
+$("revealPlus").onclick = () => { $("revealTimeVal").textContent = Math.min(15, Number($("revealTimeVal").textContent || 8) + 1); saveMasterSettings(); };
 $("masterPlays").onchange = saveMasterSettings;
 $("masterJoinAsPlayer").onclick = () => {
   const name = $("masterPlayerName").value.trim();
@@ -706,8 +715,86 @@ socket.on("room:update", room => {
 
 socket.on("quiz:round-announcement", data => showRoundAnnouncement(data));
 socket.on("quiz:plan-error", data => { if($("preparedQuizInfo")) $("preparedQuizInfo").textContent=data?.message||"Fehler im vorbereiteten Quizabend."; });
+function renderQuestionReveal(payload) {
+  const panel = $("questionReveal");
+  if (!panel || !payload?.results?.length) return;
+  if (revealInterval) clearInterval(revealInterval);
+  panel.classList.remove("hidden");
+  $("revealKicker").textContent = payload.questionType === "map" ? "STÄDTERATEN · AUFLÖSUNG" : "SCHÄTZFRAGE · AUFLÖSUNG";
+  $("revealQuestion").textContent = payload.questionText || "Frageauswertung";
+  $("revealSolution").textContent = payload.questionType === "map" ? `Gesuchter Ort: ${payload.target?.name || "Zielort"}` : `Richtiger Wert: ${payload.correctAnswer}`;
+  const revealMap = $("revealMap");
+  revealMap.classList.toggle("hidden", payload.questionType !== "map");
+  revealMapLastIndex = -1;
+  if (payload.questionType === "map" && window.L && payload.target) {
+    if (!revealMapInstance) {
+      revealMapInstance = L.map(revealMap, { zoomControl:false, scrollWheelZoom:false, doubleClickZoom:false, touchZoom:false, dragging:false, keyboard:false }).setView([51.1,10.4],6);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}", { minZoom:1,maxZoom:8,attribution:"Tiles © Esri" }).addTo(revealMapInstance);
+    }
+    if (revealMapTargetLayer) revealMapInstance.removeLayer(revealMapTargetLayer);
+    revealMapPlayerLayers.forEach(layer => revealMapInstance.removeLayer(layer));
+    revealMapPlayerLayers = [];
+    revealMapTargetLayer = L.circleMarker([Number(payload.target.lat),Number(payload.target.lng)], {radius:9,color:"#e34b62",fillColor:"#e34b62",fillOpacity:.95}).addTo(revealMapInstance).bindPopup(`Richtiger Ort: ${payload.target.name || "Zielort"}`);
+    revealMapInstance.setView([Number(payload.target.lat),Number(payload.target.lng)],6);
+    setTimeout(() => revealMapInstance?.invalidateSize(),120);
+  }
+  const results = payload.results;
+  const scoreRanks = new Map();
+  [...new Set(results.map(item => Number(item.points)||0))].sort((a,b) => b-a).forEach((score, index) => scoreRanks.set(score, index+1));
+  const seconds = Math.max(3, Math.min(15, Number(payload.revealSeconds) || 8));
+  const start = Number(payload.revealStartedAt) || serverNow();
+  const standings = $("revealStandings");
+  const render = () => {
+    const elapsed = Math.max(0, serverNow() - start);
+    const index = Math.min(results.length - 1, Math.floor(elapsed / (seconds * 1000)));
+    const current = results[index];
+    const finished = elapsed >= results.length * seconds * 1000;
+    if (payload.questionType === "map" && revealMapInstance && current && index !== revealMapLastIndex) {
+      revealMapLastIndex = index;
+      if (current.answered && current.answer && Number.isFinite(Number(current.answer.lat)) && Number.isFinite(Number(current.answer.lng))) {
+        const marker = L.circleMarker([Number(current.answer.lat),Number(current.answer.lng)], {radius:7,color:"#e7c77f",fillColor:"#e7c77f",fillOpacity:.9}).addTo(revealMapInstance).bindPopup(`Tipp von ${current.playerName}`);
+        revealMapPlayerLayers.push(marker);
+      }
+    }
+    $("revealActivePlayer").textContent = finished ? "Alle Ergebnisse aufgelöst" : `${index + 1} / ${results.length} · ${current.playerName}`;
+    $("revealPlayerResult").textContent = finished ? "Die Rangliste ist vollständig." : (payload.questionType === "map" ? (current.answered ? `${current.distanceKm ?? "–"} km Entfernung · ${current.points} Punkte` : `Keine Antwort · 0 Punkte`) : (current.answered ? `Tipp: ${current.answer} · Abweichung: ${current.deviationPercent == null ? "–" : `${current.deviationPercent}%`} · ${current.points} Punkte` : "Keine Antwort · 0 Punkte"));
+    $("revealProgressBar").style.width = `${finished ? 100 : Math.min(100, ((elapsed % (seconds*1000)) / (seconds*1000))*100)}%`;
+    standings.innerHTML = "";
+    results.forEach((item, i) => {
+      if (i > index && !finished) return;
+      const row = document.createElement("div"); row.className = "reveal-standing-row";
+      const detail = payload.questionType === "map" ? `${item.distanceKm ?? "–"} km` : `${item.deviationPercent == null ? "–" : item.deviationPercent + "%"} Abweichung`;
+      row.textContent = `${scoreRanks.get(Number(item.points)||0)}. ${item.playerName} · ${detail} · ${item.points} P.`;
+      standings.append(row);
+    });
+    if (finished) { clearInterval(revealInterval); revealInterval = null; setTimeout(() => panel.classList.add("hidden"), 1800); }
+  };
+  render();
+  revealInterval = setInterval(render, 100);
+}
+
 socket.on("quiz:question", question => { syncServerClock(question?.serverTime); if (role === "player" || (role === "host" && masterPlayerId)) renderCurrentQuestion(question); });
 socket.on("quiz:question-ended", () => { if (latestRoom?.currentQuestion && (role === "player" || (role === "host" && masterPlayerId))) { latestRoom.currentQuestion.status = "time_up"; renderCurrentQuestion(latestRoom.currentQuestion); } });
+socket.on("quiz:question-reveal", payload => { syncServerClock(payload?.serverTime); renderQuestionReveal(payload); });
+socket.on("quiz:final-results", payload => {
+  if (revealInterval) { clearInterval(revealInterval); revealInterval = null; }
+  const panel = $("questionReveal");
+  if (!panel) return;
+  panel.classList.remove("hidden");
+  $("revealKicker").textContent = "QUIZ BEENDET · ABSCHLUSSRANGLISTE";
+  $("revealQuestion").textContent = payload?.quizName || "Quizabend abgeschlossen";
+  $("revealSolution").textContent = "Das ist das Endergebnis des Quizabends.";
+  $("revealMap").classList.add("hidden");
+  $("revealActivePlayer").textContent = "Endstand";
+  $("revealPlayerResult").textContent = `${payload?.results?.length || 0} Spieler · Gesamtrangliste`;
+  $("revealProgressBar").style.width = "100%";
+  const standings = $("revealStandings"); standings.innerHTML = "";
+  (payload?.results || []).forEach(item => {
+    const row = document.createElement("div"); row.className = "reveal-standing-row";
+    row.textContent = `${item.rank}. ${item.playerName} · ${item.points} Punkte`;
+    standings.append(row);
+  });
+});
 
 socket.on("player:removed", data => {
   if (questionTimerInterval) clearInterval(questionTimerInterval);

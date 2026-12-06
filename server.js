@@ -97,6 +97,34 @@ function publicQuestion(q) {
   if (!q) return null;
   return { serverTime: Date.now(), id: q.id, text: q.text, type: q.type, category: q.category, targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && ["multiple_choice", "true_false"].includes(q.type) ? { correctAnswer: q.answer } : {}), ...(q.status !== "active" && q.type === "map" ? { revealedTarget: { lat: q.targetLat, lng: q.targetLng, name: q.targetLocationName } } : {}) };
 }
+function buildQuestionReveal(room, question) {
+  if (!question || !["map", "estimate"].includes(question.type)) return null;
+  const results = [...room.players.entries()].map(([id, player]) => {
+    const answered = Boolean(player.answerSubmitted && player.answerQuestionId === question.id);
+    const submitted = answered ? player.submittedAnswer : null;
+    const points = answered ? Number(player.lastQuestionPoints) || 0 : 0;
+    let distanceKmValue = null, deviationPercent = null;
+    if (question.type === "map" && answered && submitted && Number.isFinite(Number(submitted.lat)) && Number.isFinite(Number(submitted.lng))) {
+      distanceKmValue = Math.round(distanceKm(Number(submitted.lat), Number(submitted.lng), Number(question.targetLat), Number(question.targetLng)) * 10) / 10;
+    }
+    if (question.type === "estimate" && answered) {
+      const guess = Number(String(submitted).replace(",", "."));
+      const target = Number(String(question.answer).replace(",", "."));
+      if (Number.isFinite(guess) && Number.isFinite(target)) deviationPercent = target === 0 ? (guess === 0 ? 0 : null) : Math.round(Math.abs(guess-target) / Math.abs(target) * 1000) / 10;
+    }
+    return { playerId:id, playerName:player.name, answered, answer:submitted, points, distanceKm:distanceKmValue, deviationPercent };
+  }).sort((a,b) => a.points-b.points || a.playerName.localeCompare(b.playerName, "de"));
+  return {
+    questionType: question.type,
+    questionText: question.text,
+    correctAnswer: question.type === "estimate" ? question.answer : null,
+    target: question.type === "map" ? { lat:question.targetLat, lng:question.targetLng, name:question.targetLocationName || "Zielort" } : null,
+    results,
+    revealSeconds: Math.max(3, Math.min(15, Number(room.settings?.resultRevealSeconds) || 8)),
+    revealStartedAt: Date.now(),
+    serverTime: Date.now()
+  };
+}
 function stopQuestionTimer(room) {
   if (room.questionTimer) clearTimeout(room.questionTimer);
   room.questionTimer = null;
@@ -126,6 +154,8 @@ function scheduleQuestionTimer(room) {
       io.to(room.code).emit("quiz:history-save-status", { status: result.synced ? "synced" : result.localOnly ? "local_only" : result.ok ? "saved" : "error" });
     });
     io.to(room.code).emit("quiz:question-ended", { reason: "time_up" });
+    const reveal = buildQuestionReveal(room, q);
+    if (reveal) io.to(room.code).emit("quiz:question-reveal", reveal);
     io.to(room.code).emit("room:update", roomView(room));
     if (room.preparedQuiz) {
       room.preparedQuiz.waitingForMaster = true;
@@ -188,7 +218,7 @@ function roomView(room) {
     serverTime: Date.now(),
     code: room.code,
     maxPlayers: room.maxPlayers,
-    settings: room.settings || { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
+    settings: room.settings || { masterPlays: true, answerTime: 20, pointsPerQuestion: 100, resultRevealSeconds: 8 },
     quiz: room.quiz || { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
     currentQuestion: room.currentQuestion ? publicQuestion(room.currentQuestion) : null,
     preparedQuiz: room.preparedQuiz ? { planName: room.preparedQuiz.name, roundIndex: room.preparedQuiz.roundIndex, questionIndex: room.preparedQuiz.questionIndex, waitingForMaster: Boolean(room.preparedQuiz.waitingForMaster), completed: Boolean(room.preparedQuiz.completed) } : null,
@@ -754,7 +784,7 @@ app.post("/api/rooms", requireMaster, (req, res) => {
   const room = {
     code,
     maxPlayers,
-    settings: { masterPlays: true, answerTime: 20, pointsPerQuestion: 100 },
+    settings: { masterPlays: true, answerTime: 20, pointsPerQuestion: 100, resultRevealSeconds: 8 },
     quiz: { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
     players: new Map(),
     removedNames: new Set(),
@@ -1045,6 +1075,13 @@ io.on("connection", socket => {
     callback({ ok: true, room: view });
     io.to(roomCode).emit("room:update", view);
     io.to(roomCode).emit("quiz:status", { status: room.quiz.status });
+    if (action === "end") {
+      const ranked = [...room.players.entries()].map(([id, player]) => ({ playerId:id, playerName:player.name, points:Number(player.points)||0 }))
+        .sort((a,b) => b.points-a.points || a.playerName.localeCompare(b.playerName, "de"));
+      let previous = null, rank = 0;
+      ranked.forEach((item, index) => { if (previous === null || item.points !== previous) rank = index + 1; item.rank = rank; previous = item.points; });
+      io.to(roomCode).emit("quiz:final-results", { results:ranked, quizName:room.quizRun?.name || "Quizabend", serverTime:Date.now() });
+    }
   });
 
   socket.on("host:advance-prepared-quiz", ({ code } = {}, callback = () => {}) => {
@@ -1098,7 +1135,8 @@ io.on("connection", socket => {
     room.settings = {
       masterPlays: next.masterPlays !== false,
       answerTime: Math.max(1, Math.min(20, parseInt(next.answerTime, 10) || 20)),
-      pointsPerQuestion: Math.max(1, Math.min(1000, parseInt(next.pointsPerQuestion, 10) || 100))
+      pointsPerQuestion: Math.max(1, Math.min(1000, parseInt(next.pointsPerQuestion, 10) || 100)),
+      resultRevealSeconds: Math.max(3, Math.min(15, parseInt(next.resultRevealSeconds, 10) || 8))
     };
     if (!room.settings.masterPlays) {
       for (const [id, player] of room.players.entries()) {

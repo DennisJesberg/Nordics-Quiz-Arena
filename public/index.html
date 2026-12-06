@@ -128,6 +128,8 @@
               <p id="masterPlayerMessage" class="form-help" aria-live="polite">Der Master belegt dabei einen regulären Spielerplatz.</p>
               <div class="setting-line"><label for="answerTime">Antwortzeit (Sek.)</label><div class="stepper"><button id="timeMinus" type="button">−</button><strong id="timeVal">20</strong><button id="timePlus" type="button">＋</button></div></div>
               <div class="setting-line"><label for="points">Punkte pro Frage</label><div class="stepper"><button id="pointsMinus" type="button">−</button><strong id="pointsVal">100</strong><button id="pointsPlus" type="button">＋</button></div></div>
+              <div class="setting-line"><label for="revealTime">Ergebniszeit je Spieler (Sek.)</label><div class="stepper"><button id="revealMinus" type="button">−</button><strong id="revealTimeVal">8</strong><button id="revealPlus" type="button">＋</button></div></div>
+              <p class="form-help">Gilt für Städteraten und Schätzfragen (3–15 Sekunden).</p>
             </section>
           </div>
           <div class="master-footer">
@@ -360,7 +362,8 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=1.6.45"></script>
+  <script src="/app.js?v=1.6.49"></script>
+<div id="questionReveal" class="question-reveal hidden" role="dialog" aria-live="polite"><div class="question-reveal-panel"><span id="revealKicker" class="reveal-kicker">ERGEBNIS</span><h2 id="revealQuestion"></h2><p id="revealSolution" class="reveal-solution"></p><div id="revealMap" class="reveal-map hidden" aria-label="Karte zur Ergebnisauflösung"></div><div id="revealActivePlayer" class="reveal-active-player"></div><p id="revealPlayerResult" class="reveal-player-result"></p><div class="reveal-progress"><div id="revealProgressBar"></div></div><div id="revealStandings" class="reveal-standings"></div></div></div>
 <div id="roundAnnouncement" class="round-announcement hidden" role="status" aria-live="assertive"><div class="round-announcement-panel"><span id="roundAnnouncementKicker">RUNDE 1</span><strong id="roundAnnouncementTitle">ALLGEMEINWISSEN</strong><span>Die nächste Runde beginnt</span><div class="round-announcement-countdown" id="roundAnnouncementCountdown">5</div></div></div>
 </body>
 </html>

@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.46 – dauerhafte Quizabend-Speicherung
+# Nordic Quiz Arena V1.6.49 – zeitgesteuerte Ergebnispräsentation
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -49,3 +49,11 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Die Löschung entfernt den vollständigen Quizabend-Datensatz einschließlich Spielerergebnissen, Fragenauswertungen und Antworten.
 - Bei eingerichteter Google-Drive-Synchronisation wird die zentrale Historie zuerst aktualisiert; bei einem Synchronisationsfehler bleibt der lokale Datensatz erhalten und die Löschung wird nicht als erfolgreich gemeldet.
 - Andere Quizabende und Spielerprofile bleiben erhalten. Die Spielerstatistik wird nach dem Neuladen aus den verbleibenden Quizabenden neu aufgebaut.
+
+
+## V1.6.49 – Ergebnispräsentation
+- Ergebniszeit je Spieler ist in den Master-Spiel-Einstellungen vor dem Quiz einstellbar (3 bis 15 Sekunden, Standard 8 Sekunden).
+- Die zeitgesteuerte Einzelpräsentation wird ausschließlich für Städteraten/Kartenfragen und Schätzfragen ausgelöst.
+- Ergebnisse werden synchron für alle Teilnehmer von hinten nach vorne eingeblendet; angezeigt werden Entfernung bzw. prozentuale Abweichung und Punkte.
+- Normale Fragen behalten die bisherige schlanke Auswertung und Master-Freigabe der nächsten Frage.
+- Beim Beenden des Quiz wird eine Abschlussrangliste mit Rang und Gesamtpunkten eingeblendet.
