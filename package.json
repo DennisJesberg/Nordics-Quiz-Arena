@@ -1,8 +1,8 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.47",
+  "version": "1.6.48",
   "private": true,
-  "description": "Nordic Quiz Arena – zentrale Spielerstatistik mit korrigierter Platzierung und Spielerprofil-Löschung",
+  "description": "Nordic Quiz Arena – Spielerstatistik, Quizabend-Historie und sichere Einzel-Löschung von Quizabenden und Spielerprofilen",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

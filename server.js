@@ -470,6 +470,46 @@ app.get("/api/master/quiz-history", requireMaster, async (req, res) => {
   }
 });
 
+app.delete("/api/master/quiz-history/:id", requireMaster, async (req, res) => {
+  const quizId = String(req.params.id || "").trim();
+  if (!quizId) return res.status(400).json({ error: "Ungültige Quizabend-ID." });
+
+  let runs;
+  let source = "local";
+  if (DRIVE_SYNC_URL && DRIVE_SYNC_TOKEN) {
+    try {
+      const result = await driveRequest({ action: "loadQuizRuns" });
+      if (!Array.isArray(result.data)) throw new Error("Die Google-Drive-Quizhistorie hat ein ungültiges Format.");
+      const merged = new Map();
+      for (const item of [...result.data, ...readLocalQuizHistory()]) {
+        if (!item || !item.id) continue;
+        const existing = merged.get(item.id);
+        const itemDate = String(item.updatedAt || item.endedAt || item.startedAt || "");
+        const existingDate = String(existing?.updatedAt || existing?.endedAt || existing?.startedAt || "");
+        if (!existing || itemDate >= existingDate) merged.set(item.id, item);
+      }
+      runs = [...merged.values()];
+      source = "google_drive";
+    } catch (error) {
+      return res.status(502).json({ error: `Quizabend konnte nicht sicher gelöscht werden, weil die Google-Drive-Historie nicht geladen werden konnte: ${error.message}` });
+    }
+  } else {
+    runs = readLocalQuizHistory();
+  }
+
+  const existing = runs.find(run => String(run?.id) === quizId);
+  if (!existing) return res.status(404).json({ error: "Der ausgewählte Quizabend wurde nicht gefunden." });
+  const updatedRuns = runs.filter(run => String(run?.id) !== quizId);
+  try {
+    if (source === "google_drive") await driveRequest({ action: "replaceQuizRuns", data: updatedRuns });
+    writeLocalQuizHistory(updatedRuns);
+    return res.json({ ok: true, source, deletedId: quizId, deletedName: existing.name || "Quizabend", remaining: updatedRuns.length,
+      message: `Quizabend „${existing.name || "Quizabend"}“ wurde vollständig aus der Historie gelöscht.` });
+  } catch (error) {
+    return res.status(502).json({ error: `Die zentrale Quizhistorie konnte nicht aktualisiert werden: ${error.message}` });
+  }
+});
+
 app.delete("/api/master/players/:name", requireMaster, async (req, res) => {
   const requestedName = String(req.params.name || "").trim().replace(/\\s+/g, " ");
   const targetKey = normalizeName(requestedName);

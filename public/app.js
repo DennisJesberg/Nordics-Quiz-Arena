@@ -858,9 +858,8 @@ function renderQuizHistory(entries) {
     return;
   }
   currentQuizHistoryEntries.forEach((entry,index) => {
-    const card = document.createElement("button");
-    card.type = "button"; card.className = "quiz-history-item quiz-history-button";
-    card.setAttribute("aria-label", `Quizabend ${entry.name || "Quizabend"} öffnen`);
+    const card = document.createElement("article");
+    card.className = "quiz-history-item";
     const info = document.createElement("div");
     const title = document.createElement("h4"); title.textContent = entry.name || "Quizabend";
     const details = document.createElement("p");
@@ -871,9 +870,28 @@ function renderQuizHistory(entries) {
     const status = document.createElement("span");
     status.className = `quiz-history-status${entry.status === "running" ? " running" : ""}`;
     status.textContent = entry.status === "completed" ? "Abgeschlossen" : entry.status === "running" ? "Laufend / unterbrochen" : "Gespeichert";
-    const openLabel=document.createElement("span");openLabel.className="history-open-label";openLabel.textContent="Details ansehen →";
-    const right=document.createElement("div");right.className="history-item-right";right.append(status,openLabel);
-    card.append(info,right); card.addEventListener("click",()=>showQuizHistoryDetail(currentQuizHistoryEntries[index])); list.append(card);
+    const right = document.createElement("div"); right.className = "history-item-right";
+    const openButton = document.createElement("button"); openButton.type = "button"; openButton.className = "secondary history-open-button"; openButton.textContent = "Details ansehen";
+    openButton.addEventListener("click", () => showQuizHistoryDetail(currentQuizHistoryEntries[index]));
+    const deleteButton = document.createElement("button"); deleteButton.type = "button"; deleteButton.className = "danger-button history-delete-button"; deleteButton.textContent = "Quizabend löschen";
+    deleteButton.addEventListener("click", async () => {
+      const label = entry.name || "Quizabend";
+      const confirmed = window.confirm(`Quizabend „${label}“ wirklich vollständig löschen? Alle dazugehörigen Fragen, Antworten, Ergebnisse und Punkte werden aus der Historie entfernt. Andere Quizabende und Spieler bleiben erhalten. Dieser Vorgang kann nicht rückgängig gemacht werden.`);
+      if (!confirmed) return;
+      deleteButton.disabled = true; deleteButton.textContent = "Wird gelöscht …";
+      try {
+        const result = await questionApi(`/api/master/quiz-history/${encodeURIComponent(entry.id)}`, { method: "DELETE" });
+        const message = $("quizHistoryMessage");
+        if (message) { message.textContent = result.message || "Quizabend wurde gelöscht."; message.className = "message question-message-success"; }
+        await loadQuizHistory();
+      } catch (error) {
+        deleteButton.disabled = false; deleteButton.textContent = "Quizabend löschen";
+        const message = $("quizHistoryMessage");
+        if (message) { message.textContent = error.message; message.className = "message question-message-error"; }
+      }
+    });
+    right.append(status, openButton, deleteButton);
+    card.append(info, right); list.append(card);
   });
   const detail=$("quizHistoryDetail"); if(detail) detail.classList.add("hidden");
 }

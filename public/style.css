@@ -509,3 +509,9 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .player-stat-tile strong{font-size:1.35rem;color:var(--text,#f5f5f5)}
 .player-stat-tile span{font-size:.82rem;color:var(--muted,#94a3b8)}
 @media(max-width:640px){.player-overview-tools{grid-template-columns:1fr}.stats-tabs button{flex:1}}
+
+/* V1.6.48 – Quizabend-Historie: getrennte Aktionen zum Öffnen und Löschen */
+.history-open-button,.history-delete-button{width:auto;min-width:0;padding:9px 12px;font-size:.82rem;white-space:nowrap}
+.history-delete-button{background:linear-gradient(180deg,#b72b35,#671018);border-color:#d45a63;box-shadow:none}
+.history-item-right{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){.history-item-right{width:100%;justify-content:flex-start}.history-open-button,.history-delete-button{flex:1}}

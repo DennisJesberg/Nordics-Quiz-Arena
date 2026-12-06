@@ -42,3 +42,10 @@ V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündig
 
 ### Google Apps Script – erforderlich für zentrale Löschung
 Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Projekt übernommen und als neue Web-App-Version bereitgestellt werden. Danach verwendet Render die Aktion `replaceQuizRuns`, um gelöschte Spieler auch aus der zentralen Quizabend-Historie zu entfernen.
+
+
+## V1.6.48 – Quizabend einzeln löschen
+- Einzelne gespeicherte Quizabende können direkt in der Quizabend-Historie gelöscht werden.
+- Die Löschung entfernt den vollständigen Quizabend-Datensatz einschließlich Spielerergebnissen, Fragenauswertungen und Antworten.
+- Bei eingerichteter Google-Drive-Synchronisation wird die zentrale Historie zuerst aktualisiert; bei einem Synchronisationsfehler bleibt der lokale Datensatz erhalten und die Löschung wird nicht als erfolgreich gemeldet.
+- Andere Quizabende und Spielerprofile bleiben erhalten. Die Spielerstatistik wird nach dem Neuladen aus den verbleibenden Quizabenden neu aufgebaut.
