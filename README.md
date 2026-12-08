@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.57 – Neutrale Spielerkarte ohne Ortsnamen
+# Nordic Quiz Arena V1.6.58 – Neutrale Spielerkarte ohne Ortsnamen
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -108,3 +108,9 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Spieler einer geteilten Platzierung werden in der Ergebnisliste gemeinsam dezent goldfarben hervorgehoben.
 - Der eigene Spielereintrag erhält zusätzlich einen deutlich stärkeren goldenen Rahmen und Hintergrund.
 - Änderungen betreffen nur die Darstellung der Ergebnislisten; Punkte- und Platzierungsberechnung bleiben unverändert.
+
+
+## V1.6.58 – Rangfolge der Ergebnistabelle
+- Ergebnistabelle bei Städte- und Schätzfragen dauerhaft nach Platzierung sortiert: Platz 1 oben, letzter Platz unten.
+- Noch nicht enthüllte Plätze bleiben als neutrale Platzhalter sichtbar; die Enthüllung läuft weiterhin vom letzten zum ersten Platz.
+- Gleichplatzierte Spieler werden gemeinsam enthüllt und zusammenhängend angezeigt.

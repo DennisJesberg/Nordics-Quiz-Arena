@@ -804,6 +804,7 @@ function renderQuestionReveal(payload) {
     const currentGroup = revealGroups[index];
     const finished = elapsed >= revealGroups.length * seconds * 1000;
     const shownGroups = finished ? revealGroups : revealGroups.slice(0, index + 1);
+    const revealedRanks = new Set(shownGroups.map(group => group.rank));
     const currentNames = currentGroup?.items.map(item => item.playerName).join(" & ") || "";
     $("revealActivePlayer").textContent = finished ? "Alle Ergebnisse aufgelöst" : `${currentNames} · ${currentGroup.rank}. Platz`;
     const detailText = item => payload.questionType === "map"
@@ -812,11 +813,18 @@ function renderQuestionReveal(payload) {
     $("revealPlayerResult").textContent = finished ? "Die Rangliste ist vollständig." : currentGroup.items.map(detailText).join("  |  ");
     $("revealProgressBar").style.width = `${finished ? 100 : Math.min(100, ((elapsed % (seconds*1000)) / (seconds*1000))*100)}%`;
     standings.innerHTML = "";
-    shownGroups.forEach(group => group.items.forEach(item => {
+    // Die Tabelle bleibt immer in Rangfolge: Platz 1 oben, letzter Platz unten.
+    // Noch nicht enthüllte Einträge reservieren ihren Platz, ohne Namen zu verraten.
+    placementGroups.forEach(group => group.items.forEach(item => {
       const row = document.createElement("div");
-      row.className = `reveal-standing-row${group.items.length > 1 ? " tied-placement" : ""}${ownResultName(item.playerName) ? " own-player" : ""}`;
-      const detail = payload.questionType === "map" ? `${item.distanceKm ?? "–"} km` : `${item.deviationPercent == null ? "–" : item.deviationPercent + "%"} Abweichung`;
-      row.textContent = `${item.playerName} – ${group.rank}. Platz · ${detail} · ${item.points} P.`;
+      if (!revealedRanks.has(group.rank)) {
+        row.className = "reveal-standing-row unrevealed-placement";
+        row.textContent = `${group.rank}. Platz · noch nicht enthüllt`;
+      } else {
+        row.className = `reveal-standing-row${group.items.length > 1 ? " tied-placement" : ""}${ownResultName(item.playerName) ? " own-player" : ""}`;
+        const detail = payload.questionType === "map" ? `${item.distanceKm ?? "–"} km` : `${item.deviationPercent == null ? "–" : item.deviationPercent + "%"} Abweichung`;
+        row.textContent = `${item.playerName} – ${group.rank}. Platz · ${detail} · ${item.points} P.`;
+      }
       standings.append(row);
     }));
     if (finished) { clearInterval(revealInterval); revealInterval = null; setTimeout(() => panel.classList.add("hidden"), 1800); }

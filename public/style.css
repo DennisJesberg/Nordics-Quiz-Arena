@@ -557,3 +557,6 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 /* V1.6.57 – Gleichstände gemeinsam markieren, eigenen Eintrag deutlich hervorheben */
 .reveal-standing-row.tied-placement{border-color:rgba(231,199,127,.72);background:rgba(231,199,127,.09);color:#f3dfb2}
 .reveal-standing-row.own-player{border:2px solid #e7c77f;background:rgba(231,199,127,.2);color:#ffe4a3;font-weight:900;box-shadow:inset 4px 0 #e7c77f,0 0 0 1px rgba(231,199,127,.16)}
+
+/* V1.6.58: reservierte Tabellenplätze während der Enthüllung */
+.reveal-standing-row.unrevealed-placement{border-style:dashed;border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.018);color:rgba(222,222,228,.48);font-style:italic}

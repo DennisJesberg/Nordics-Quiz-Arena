@@ -1,8 +1,8 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.57",
+  "version": "1.6.58",
   "private": true,
-  "description": "Nordic Quiz Arena – Gleichstandsmarkierung und persönliche Hervorhebung in Ergebnisranglisten",
+  "description": "Nordic Quiz Arena – Ranglistenreihenfolge bei Ergebnisenthüllung korrigiert",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
