@@ -533,3 +533,22 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 
 .reveal-map{width:min(720px,100%);height:300px;margin:14px auto;border:1px solid rgba(255,255,255,.18);border-radius:12px;overflow:hidden}.reveal-map.hidden{display:none}
 @media(max-width:600px){.reveal-map{height:230px}}
+
+/* V1.6.52 – Platzierungsmarker und synchronisierte Ergebnisenthüllung */
+.reveal-standing-row.own-player{border-color:#e7c77f;background:rgba(231,199,127,.16);color:#ffe4a3;font-weight:850;box-shadow:inset 3px 0 #e7c77f}
+.reveal-close{display:block;margin:0 0 16px auto}
+.nqa-map-pin{background:transparent;border:0}
+.nqa-map-pin span{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:2px solid #f4e4b7;border-radius:6px;background:#a72d42;color:#fff;font-weight:950;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.65)}
+.nqa-map-pin-target span{border-radius:50%;background:#e7c77f;color:#17130a;border-color:#fff2c7;font-size:18px}
+
+/* V1.6.52 – Spielerkarte: klare Deutschlandansicht */
+.player-map-answer-wrap{width:min(100%,980px);margin:12px auto 4px;padding:12px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(0,0,0,.18));box-sizing:border-box}
+.player-map-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;text-align:left}
+.player-map-heading strong{font-size:1.05rem;color:#fff;letter-spacing:.02em}
+.player-map-heading span{font-size:.78rem;color:#c6c6cc}
+.player-map-answer-wrap .map-answer-hint{margin:0 0 10px;color:#e1e1e5;font-weight:600;text-align:left;line-height:1.4}
+#playerAnswerMap{height:clamp(340px,42vh,490px);width:100%;border:1px solid rgba(255,255,255,.28);border-radius:12px;overflow:hidden;background:#171719;z-index:1;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.map-answer-status{margin:10px 0 0;padding:9px 12px;border-radius:9px;background:rgba(181,31,50,.14);color:#ff858d;font-weight:750;text-align:center}
+.player-guess-marker{background:transparent;border:0}
+.player-guess-marker span{display:flex;align-items:center;justify-content:center;width:58px;height:42px;border:2px solid #fff;border-radius:10px;background:#b51f32;color:#fff;font-size:10px;font-weight:900;line-height:1.05;text-align:center;box-shadow:0 3px 12px #0009}
+@media(max-width:700px){.player-map-answer-wrap{padding:9px}#playerAnswerMap{height:clamp(300px,48vh,390px)}.player-map-heading{align-items:flex-start;flex-direction:column;gap:3px}}

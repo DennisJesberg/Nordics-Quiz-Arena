@@ -308,10 +308,24 @@ function addGermanyBoundaryLayers(map) {
       map.setMaxZoom(fixedZoom);
     }
 
+    // Bundesländer dezent einzeichnen, damit die Deutschlandkarte auch ohne
+    // Ortsbeschriftungen gut lesbar bleibt. Die richtige Stadt wird hier nie markiert.
+    L.geoJSON(statesData, {
+      style: {
+        color: "#f4f1e8",
+        weight: 1.15,
+        opacity: 0.9,
+        fillColor: "#d8d2c2",
+        fillOpacity: 0.035,
+        interactive: false
+      },
+      interactive: false
+    }).addTo(map);
+
     L.geoJSON(outlineData, {
       style: {
         color: "#b51f32",
-        weight: 2.1,
+        weight: 2.8,
         opacity: 1,
         fill: false,
         interactive: false,
@@ -371,8 +385,8 @@ function renderCurrentQuestion(q) {
     controls.classList.add("hidden");
     mapWrap.classList.remove("hidden");
     $("playerMapAnswerStatus").textContent = q.revealedTarget ? `Lösung: ${q.revealedTarget.name || "Zielort"} – die richtige Position ist markiert.` : alreadyAnswered ? "Dein Standort wurde registriert." : "Noch kein Standort ausgewählt.";
-    if (canAnswer) {
-      // Einheitliche, feste Deutschlandansicht für jede Kartenfrage.
+    {
+      // Einheitliche, feste Deutschlandansicht für jede Kartenfrage – auch nach Abgabe.
       const region = [51.1,10.4,6];
       setTimeout(() => {
         if (!window.L || !$("playerAnswerMap")) return;
@@ -387,11 +401,11 @@ function renderCurrentQuestion(q) {
             dragging:false,
             tap:true
           }).setView([region[0],region[1]],region[2]);
-          // Öffentliche physische Kartenebene ohne Ortsbeschriftungen und ohne API-Schlüssel.
-          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}", {
+          // Straßenkarte mit Orientierungspunkten und Ortsbeschriftungen; kein API-Schlüssel nötig.
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
             minZoom:1,
             maxZoom:8,
-            attribution:'Tiles &copy; Esri — Sources: US National Park Service'
+            attribution:'Tiles &copy; Esri'
           }).addTo(playerAnswerMap);
           addGermanyBoundaryLayers(playerAnswerMap);
         } else {
@@ -403,7 +417,9 @@ function renderCurrentQuestion(q) {
           playerAnswerMap.on("click", event => {
             if (playerMapAnswered) return;
             if (playerAnswerMarker) playerAnswerMap.removeLayer(playerAnswerMarker);
-            playerAnswerMarker = L.marker(event.latlng).addTo(playerAnswerMap);
+            playerAnswerMarker = L.marker(event.latlng, {
+              icon: L.divIcon({className:"player-guess-marker",html:"<span>DEIN<br>TIPP</span>",iconSize:[58,42],iconAnchor:[29,21]})
+            }).addTo(playerAnswerMap);
             $("playerMapAnswerStatus").textContent = "Standort ausgewählt – Antwort wird registriert …";
             playerMapAnswered = true;
             sendAnswer({lat:event.latlng.lat,lng:event.latlng.lng});
@@ -718,17 +734,48 @@ socket.on("room:update", room => {
 
 socket.on("quiz:round-announcement", data => showRoundAnnouncement(data));
 socket.on("quiz:plan-error", data => { if($("preparedQuizInfo")) $("preparedQuizInfo").textContent=data?.message||"Fehler im vorbereiteten Quizabend."; });
+function buildPlacementGroups(results) {
+  const sorted = [...(results || [])].sort((a, b) => Number(b.points || 0) - Number(a.points || 0) || String(a.playerName || "").localeCompare(String(b.playerName || ""), "de"));
+  const groups = [];
+  let rank = 0;
+  let previousPoints = null;
+  sorted.forEach((item, index) => {
+    const points = Number(item.points) || 0;
+    if (previousPoints === null || points !== previousPoints) rank = index + 1;
+    previousPoints = points;
+    const entry = { ...item, rank };
+    let group = groups.find(candidate => candidate.rank === rank);
+    if (!group) { group = { rank, points, items: [] }; groups.push(group); }
+    group.items.push(entry);
+  });
+  return groups;
+}
+function ownResultName(name) {
+  return String(name || "").trim().toLocaleLowerCase("de-DE") === String(currentPlayerName || "").trim().toLocaleLowerCase("de-DE");
+}
+function makeRevealMapIcon(label, kind = "player") {
+  const safe = String(label).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  return L.divIcon({ className: `nqa-map-pin nqa-map-pin-${kind}`, html: `<span>${safe}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+}
 function renderQuestionReveal(payload) {
   const panel = $("questionReveal");
   if (!panel || !payload?.results?.length) return;
   if (revealInterval) clearInterval(revealInterval);
   panel.classList.remove("hidden");
+  $("revealClose").classList.add("hidden");
   $("revealKicker").textContent = payload.questionType === "map" ? "STÄDTERATEN · AUFLÖSUNG" : "SCHÄTZFRAGE · AUFLÖSUNG";
   $("revealQuestion").textContent = payload.questionText || "Frageauswertung";
   $("revealSolution").textContent = payload.questionType === "map" ? `Gesuchter Ort: ${payload.target?.name || "Zielort"}` : `Richtiger Wert: ${payload.correctAnswer}`;
   const revealMap = $("revealMap");
   revealMap.classList.toggle("hidden", payload.questionType !== "map");
   revealMapLastIndex = -1;
+
+  // Platzierungen werden vor dem Start der Enthüllung vollständig berechnet.
+  const placementGroups = buildPlacementGroups(payload.results);
+  const revealGroups = [...placementGroups].reverse(); // Letzter Platz zuerst, Sieger zuletzt.
+  const groupForPlayer = new Map();
+  placementGroups.forEach(group => group.items.forEach(item => groupForPlayer.set(item.playerId, group.rank)));
+
   if (payload.questionType === "map" && window.L && payload.target) {
     if (!revealMapInstance) {
       revealMapInstance = L.map(revealMap, { zoomControl:false, scrollWheelZoom:false, doubleClickZoom:false, touchZoom:false, dragging:false, keyboard:false }).setView([51.1,10.4],6);
@@ -737,50 +784,44 @@ function renderQuestionReveal(payload) {
     if (revealMapTargetLayer) revealMapInstance.removeLayer(revealMapTargetLayer);
     revealMapPlayerLayers.forEach(layer => revealMapInstance.removeLayer(layer));
     revealMapPlayerLayers = [];
-    revealMapTargetLayer = L.circleMarker([Number(payload.target.lat),Number(payload.target.lng)], {radius:9,color:"#e34b62",fillColor:"#e34b62",fillOpacity:.95}).addTo(revealMapInstance).bindPopup(`Richtiger Ort: ${payload.target.name || "Zielort"}`);
-    revealMapInstance.setView([Number(payload.target.lat),Number(payload.target.lng)],6);
+    // Zielmarker und sämtliche Spielerpositionen sind von Anfang an sichtbar.
+    revealMapTargetLayer = L.marker([Number(payload.target.lat),Number(payload.target.lng)], { icon: makeRevealMapIcon("Z", "target"), keyboard:false }).addTo(revealMapInstance).bindPopup(`Ziel: ${payload.target.name || "Zielort"}`);
+    payload.results.forEach(item => {
+      if (!item.answered || !item.answer || !Number.isFinite(Number(item.answer.lat)) || !Number.isFinite(Number(item.answer.lng))) return;
+      const rank = groupForPlayer.get(item.playerId) || "–";
+      const marker = L.marker([Number(item.answer.lat),Number(item.answer.lng)], { icon: makeRevealMapIcon(rank, "player"), keyboard:false })
+        .addTo(revealMapInstance).bindPopup(`${item.playerName} · ${rank}. Platz`);
+      revealMapPlayerLayers.push(marker);
+    });
+    const bounds = L.latLngBounds([[Number(payload.target.lat),Number(payload.target.lng)], ...payload.results.filter(item => item.answered && item.answer && Number.isFinite(Number(item.answer.lat)) && Number.isFinite(Number(item.answer.lng))).map(item => [Number(item.answer.lat),Number(item.answer.lng)])]);
+    if (bounds.isValid()) revealMapInstance.fitBounds(bounds.pad(.18), { animate:false, maxZoom:7 });
     setTimeout(() => revealMapInstance?.invalidateSize(),120);
   }
-  // Reveal from worst to best: map questions by greatest distance first,
-  // estimate questions by greatest percentage deviation first. Missing answers
-  // are shown first; score-based placement remains independent of reveal order.
-  const results = [...payload.results].sort((a, b) => {
-    const aAnswered = Boolean(a.answered);
-    const bAnswered = Boolean(b.answered);
-    if (aAnswered !== bAnswered) return aAnswered ? 1 : -1;
-    if (payload.questionType === "map") {
-      return (Number(b.distanceKm) || 0) - (Number(a.distanceKm) || 0);
-    }
-    return (Number(b.deviationPercent) || 0) - (Number(a.deviationPercent) || 0);
-  });
-  const scoreRanks = new Map();
-  [...new Set(results.map(item => Number(item.points)||0))].sort((a,b) => b-a).forEach((score, index) => scoreRanks.set(score, index+1));
+
   const seconds = Math.max(3, Math.min(15, Number(payload.revealSeconds) || 8));
   const start = Number(payload.revealStartedAt) || serverNow();
   const standings = $("revealStandings");
   const render = () => {
     const elapsed = Math.max(0, serverNow() - start);
-    const index = Math.min(results.length - 1, Math.floor(elapsed / (seconds * 1000)));
-    const current = results[index];
-    const finished = elapsed >= results.length * seconds * 1000;
-    if (payload.questionType === "map" && revealMapInstance && current && index !== revealMapLastIndex) {
-      revealMapLastIndex = index;
-      if (current.answered && current.answer && Number.isFinite(Number(current.answer.lat)) && Number.isFinite(Number(current.answer.lng))) {
-        const marker = L.circleMarker([Number(current.answer.lat),Number(current.answer.lng)], {radius:7,color:"#e7c77f",fillColor:"#e7c77f",fillOpacity:.9}).addTo(revealMapInstance).bindPopup(`Tipp von ${current.playerName}`);
-        revealMapPlayerLayers.push(marker);
-      }
-    }
-    $("revealActivePlayer").textContent = finished ? "Alle Ergebnisse aufgelöst" : `${index + 1} / ${results.length} · ${current.playerName}`;
-    $("revealPlayerResult").textContent = finished ? "Die Rangliste ist vollständig." : (payload.questionType === "map" ? (current.answered ? `${current.distanceKm ?? "–"} km Entfernung · ${current.points} Punkte` : `Keine Antwort · 0 Punkte`) : (current.answered ? `Tipp: ${current.answer} · Abweichung: ${current.deviationPercent == null ? "–" : `${current.deviationPercent}%`} · ${current.points} Punkte` : "Keine Antwort · 0 Punkte"));
+    const index = Math.min(revealGroups.length - 1, Math.floor(elapsed / (seconds * 1000)));
+    const currentGroup = revealGroups[index];
+    const finished = elapsed >= revealGroups.length * seconds * 1000;
+    const shownGroups = finished ? revealGroups : revealGroups.slice(0, index + 1);
+    const currentNames = currentGroup?.items.map(item => item.playerName).join(" & ") || "";
+    $("revealActivePlayer").textContent = finished ? "Alle Ergebnisse aufgelöst" : `${currentNames} · ${currentGroup.rank}. Platz`;
+    const detailText = item => payload.questionType === "map"
+      ? (item.answered ? `${item.distanceKm ?? "–"} km Entfernung · ${item.points} Punkte` : "Keine Antwort · 0 Punkte")
+      : (item.answered ? `Tipp: ${item.answer} · Abweichung: ${item.deviationPercent == null ? "–" : `${item.deviationPercent}%`} · ${item.points} Punkte` : "Keine Antwort · 0 Punkte");
+    $("revealPlayerResult").textContent = finished ? "Die Rangliste ist vollständig." : currentGroup.items.map(detailText).join("  |  ");
     $("revealProgressBar").style.width = `${finished ? 100 : Math.min(100, ((elapsed % (seconds*1000)) / (seconds*1000))*100)}%`;
     standings.innerHTML = "";
-    results.forEach((item, i) => {
-      if (i > index && !finished) return;
-      const row = document.createElement("div"); row.className = "reveal-standing-row";
+    shownGroups.forEach(group => group.items.forEach(item => {
+      const row = document.createElement("div");
+      row.className = `reveal-standing-row${ownResultName(item.playerName) ? " own-player" : ""}`;
       const detail = payload.questionType === "map" ? `${item.distanceKm ?? "–"} km` : `${item.deviationPercent == null ? "–" : item.deviationPercent + "%"} Abweichung`;
-      row.textContent = `${scoreRanks.get(Number(item.points)||0)}. ${item.playerName} · ${detail} · ${item.points} P.`;
+      row.textContent = `${item.playerName} – ${group.rank}. Platz · ${detail} · ${item.points} P.`;
       standings.append(row);
-    });
+    }));
     if (finished) { clearInterval(revealInterval); revealInterval = null; setTimeout(() => panel.classList.add("hidden"), 1800); }
   };
   render();
@@ -795,23 +836,48 @@ function renderFinalResults(payload) {
   const panel = $("questionReveal");
   if (!panel) return;
   panel.classList.remove("hidden");
+  $("revealClose").classList.toggle("hidden", role !== "host");
   $("revealKicker").textContent = "QUIZ BEENDET · ABSCHLUSSRANGLISTE";
   $("revealQuestion").textContent = payload?.quizName || "Quizabend abgeschlossen";
-  $("revealSolution").textContent = "Das ist das Endergebnis des Quizabends.";
+  $("revealSolution").textContent = "Die Platzierungen werden vom letzten bis zum ersten Platz enthüllt.";
   $("revealMap").classList.add("hidden");
-  $("revealActivePlayer").textContent = "Endstand";
-  $("revealPlayerResult").textContent = `${payload?.results?.length || 0} Spieler · Gesamtrangliste`;
-  $("revealProgressBar").style.width = "100%";
+  const groups = buildPlacementGroups(payload?.results || []);
+  const revealGroups = [...groups].reverse();
+  const seconds = Math.max(3, Math.min(15, Number(payload?.revealSeconds) || Number(latestRoom?.settings?.resultRevealSeconds) || 8));
+  const start = Number(payload?.revealStartedAt) || Number(payload?.serverTime) || serverNow();
   const standings = $("revealStandings");
-  if (!standings) return;
-  standings.innerHTML = "";
-  (payload?.results || []).forEach(item => {
-    const row = document.createElement("div"); row.className = "reveal-standing-row";
-    row.textContent = `${item.rank}. ${item.playerName} · ${item.points} Punkte`;
-    standings.append(row);
-  });
+  const render = () => {
+    const elapsed = Math.max(0, serverNow() - start);
+    const index = Math.min(revealGroups.length - 1, Math.floor(elapsed / (seconds * 1000)));
+    const current = revealGroups[index];
+    const finished = !revealGroups.length || elapsed >= revealGroups.length * seconds * 1000;
+    $("revealActivePlayer").textContent = finished ? "Quizabend abgeschlossen" : `${current.items.map(item => item.playerName).join(" & ")} · ${current.rank}. Platz`;
+    $("revealPlayerResult").textContent = finished ? "Alle Platzierungen wurden aufgedeckt." : current.items.map(item => `${item.points} Punkte`).join(" · ");
+    $("revealProgressBar").style.width = `${finished ? 100 : Math.min(100, ((elapsed % (seconds*1000)) / (seconds*1000))*100)}%`;
+    standings.innerHTML = "";
+    const visible = finished ? revealGroups : revealGroups.slice(0, index + 1);
+    visible.forEach(group => group.items.forEach(item => {
+      const row = document.createElement("div");
+      row.className = `reveal-standing-row${ownResultName(item.playerName) ? " own-player" : ""}`;
+      row.textContent = `${item.playerName} – ${group.rank}. Platz · ${item.points} Punkte`;
+      standings.append(row);
+    }));
+    if (finished) { clearInterval(revealInterval); revealInterval = null; }
+  };
+  render();
+  if (revealGroups.length) revealInterval = setInterval(render, 100);
 }
-socket.on("quiz:final-results", renderFinalResults);
+
+socket.on("quiz:final-results", payload => { syncServerClock(payload?.serverTime); renderFinalResults(payload); });
+socket.on("quiz:final-results-closed", () => { if (revealInterval) { clearInterval(revealInterval); revealInterval = null; } $("questionReveal").classList.add("hidden"); if (role === "player") setMessage("playerQuestionState", "Quiz beendet – vielen Dank fürs Mitspielen!"); });
+
+$("revealClose").onclick = () => {
+  if (role !== "host" || !code) return;
+  socket.emit("host:close-final-results", { code }, result => {
+    if (result?.error) { alert(result.error); return; }
+    $("questionReveal").classList.add("hidden");
+  });
+};
 
 socket.on("player:removed", data => {
   if (questionTimerInterval) clearInterval(questionTimerInterval);

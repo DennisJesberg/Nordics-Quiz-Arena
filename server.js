@@ -1078,7 +1078,7 @@ io.on("connection", socket => {
         .sort((a,b) => b.points-a.points || a.playerName.localeCompare(b.playerName, "de"));
       let previous = null, rank = 0;
       ranked.forEach((item, index) => { if (previous === null || item.points !== previous) rank = index + 1; item.rank = rank; previous = item.points; });
-      finalResults = { results:ranked, quizName:room.quizRun?.name || "Quizabend", serverTime:Date.now() };
+      finalResults = { results:ranked, quizName:room.quizRun?.name || "Quizabend", revealSeconds:Math.max(3,Math.min(15,Number(room.settings?.resultRevealSeconds)||8)), revealStartedAt:Date.now(), serverTime:Date.now() };
     }
     // Die Abschlussdaten gehen sowohl direkt an den auslösenden Master als auch
     // als Socket-Ereignis an alle Teilnehmer. So hängt die Master-Anzeige nicht
@@ -1087,6 +1087,16 @@ io.on("connection", socket => {
     io.to(roomCode).emit("room:update", view);
     io.to(roomCode).emit("quiz:status", { status: room.quiz.status });
     if (finalResults) io.to(roomCode).emit("quiz:final-results", finalResults);
+  });
+
+  socket.on("host:close-final-results", ({ code } = {}, callback = () => {}) => {
+    if (!sess?.isMaster) return callback({ error: "Master-Anmeldung erforderlich." });
+    const roomCode = String(code || socket.data.hostCode || "").toUpperCase();
+    const room = rooms.get(roomCode);
+    if (!room) return callback({ error: "Lobby nicht gefunden." });
+    if (room.quiz?.status !== "ended") return callback({ error: "Das Quiz ist noch nicht abgeschlossen." });
+    io.to(roomCode).emit("quiz:final-results-closed", { serverTime: Date.now() });
+    callback({ ok: true });
   });
 
   socket.on("host:advance-prepared-quiz", ({ code } = {}, callback = () => {}) => {

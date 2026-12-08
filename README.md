@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.51 – Abschlussauswertung-Fix
+# Nordic Quiz Arena V1.6.52 – Ergebnisenthüllung und Platzierungsanzeige
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -19,7 +19,7 @@ V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündig
 - Für die vollständige dauerhafte Speicherung muss die aktualisierte Apps-Script-Version deployed sein.
 
 
-## V1.6.46.2 – Multiple-Choice-Zeilenumbruch-Fix
+## V1.6.52.2 – Multiple-Choice-Zeilenumbruch-Fix
 - Korrigiert das Einlesen der Antwortmöglichkeiten anhand echter Zeilenumbrüche.
 - Korrigiert das Wiederbefüllen des Antwortfeldes beim Bearbeiten einer Frage.
 - Leerzeilen werden weiterhin ignoriert; die serverseitige Mindestanzahlprüfung bleibt bestehen.
@@ -69,3 +69,11 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Die Master-Ansicht öffnet die Abschlussanzeige unmittelbar aus dieser Rückmeldung; sie ist nicht mehr ausschließlich vom separaten Socket-Broadcast abhängig.
 - Die Abschlussrangliste wird weiterhin zusätzlich an alle Teilnehmer der Lobby übertragen.
 - Server- und Client-JavaScript wurden mit `node --check` auf Syntaxfehler geprüft. Ein vollständiger Live-Test mit mehreren Browsern steht noch aus.
+
+
+## V1.6.52 – Ergebnisenthüllung und Platzierungsanzeige
+- Städte- und Schätzfragen: Platzierungen werden anhand der erreichten Punkte berechnet und vom letzten bis zum ersten Platz eingeblendet. Gleichplatzierte erscheinen gemeinsam; die nächste Platznummer wird übersprungen.
+- Städteraten: Zielort erhält einen goldenen Z-Marker; alle Spielerpositionen werden direkt angezeigt und mit ihrer tatsächlichen Platzierungsnummer markiert.
+- Abschlussrangliste: Enthüllung vom letzten bis zum ersten Platz mit synchronem Timer (Standard 8 Sekunden, einstellbar 3–15 Sekunden).
+- Eigener Spielername wird in den Ergebnislisten hervorgehoben.
+- Master kann die Abschlussansicht schließen; alle Spieler kehren gleichzeitig zur normalen Quizansicht zurück. Das gespeicherte Quiz bleibt abgeschlossen.
