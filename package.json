@@ -1,8 +1,8 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.56",
+  "version": "1.6.57",
   "private": true,
-  "description": "Nordic Quiz Arena – neutrale Deutschlandkarte ohne Ortsbeschriftungen und Abschlussrangliste",
+  "description": "Nordic Quiz Arena – Gleichstandsmarkierung und persönliche Hervorhebung in Ergebnisranglisten",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

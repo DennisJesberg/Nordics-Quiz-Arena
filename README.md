@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.56 – Neutrale Spielerkarte ohne Ortsnamen
+# Nordic Quiz Arena V1.6.57 – Neutrale Spielerkarte ohne Ortsnamen
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -97,8 +97,14 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Die Lösung bleibt in der separaten Auswertung mit goldenem Z sichtbar.
 
 
-## V1.6.56 – Neutrale Spielerkarte
+## V1.6.57 – Neutrale Spielerkarte
 - Die Spieler-Auswahlkarte verwendet jetzt eine neutrale Relief-Grundkarte ohne Städte-, Orts- oder Straßennamen.
 - Deutschlandumriss und Bundesländergrenzen bleiben als separate Geometrien sichtbar.
 - Tippmarker, feste Deutschlandansicht und Koordinatenübertragung bleiben unverändert.
 - Die separate Auswertungskarte wird nicht verändert.
+
+
+## V1.6.57 – Gleichstände und eigene Spielerposition
+- Spieler einer geteilten Platzierung werden in der Ergebnisliste gemeinsam dezent goldfarben hervorgehoben.
+- Der eigene Spielereintrag erhält zusätzlich einen deutlich stärkeren goldenen Rahmen und Hintergrund.
+- Änderungen betreffen nur die Darstellung der Ergebnislisten; Punkte- und Platzierungsberechnung bleiben unverändert.

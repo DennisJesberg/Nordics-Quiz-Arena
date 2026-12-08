@@ -552,3 +552,8 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .player-guess-marker{background:transparent;border:0}
 .player-guess-marker span{display:flex;align-items:center;justify-content:center;width:58px;height:42px;border:2px solid #fff;border-radius:10px;background:#b51f32;color:#fff;font-size:10px;font-weight:900;line-height:1.05;text-align:center;box-shadow:0 3px 12px #0009}
 @media(max-width:700px){.player-map-answer-wrap{padding:9px}#playerAnswerMap{height:clamp(300px,48vh,390px)}.player-map-heading{align-items:flex-start;flex-direction:column;gap:3px}}
+
+
+/* V1.6.57 – Gleichstände gemeinsam markieren, eigenen Eintrag deutlich hervorheben */
+.reveal-standing-row.tied-placement{border-color:rgba(231,199,127,.72);background:rgba(231,199,127,.09);color:#f3dfb2}
+.reveal-standing-row.own-player{border:2px solid #e7c77f;background:rgba(231,199,127,.2);color:#ffe4a3;font-weight:900;box-shadow:inset 4px 0 #e7c77f,0 0 0 1px rgba(231,199,127,.16)}

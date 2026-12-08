@@ -814,7 +814,7 @@ function renderQuestionReveal(payload) {
     standings.innerHTML = "";
     shownGroups.forEach(group => group.items.forEach(item => {
       const row = document.createElement("div");
-      row.className = `reveal-standing-row${ownResultName(item.playerName) ? " own-player" : ""}`;
+      row.className = `reveal-standing-row${group.items.length > 1 ? " tied-placement" : ""}${ownResultName(item.playerName) ? " own-player" : ""}`;
       const detail = payload.questionType === "map" ? `${item.distanceKm ?? "–"} km` : `${item.deviationPercent == null ? "–" : item.deviationPercent + "%"} Abweichung`;
       row.textContent = `${item.playerName} – ${group.rank}. Platz · ${detail} · ${item.points} P.`;
       standings.append(row);
@@ -859,7 +859,7 @@ function renderFinalResults(payload) {
     groups.forEach(group => group.items.forEach(item => {
       if (!visiblePlayerIds.has(item.playerId)) return;
       const row = document.createElement("div");
-      row.className = `reveal-standing-row${ownResultName(item.playerName) ? " own-player" : ""}`;
+      row.className = `reveal-standing-row${group.items.length > 1 ? " tied-placement" : ""}${ownResultName(item.playerName) ? " own-player" : ""}`;
       row.textContent = `${item.playerName} – ${group.rank}. Platz · ${item.points} Punkte`;
       standings.append(row);
     }));
