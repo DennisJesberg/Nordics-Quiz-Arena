@@ -384,7 +384,7 @@ function renderCurrentQuestion(q) {
   if (q.type === "map") {
     controls.classList.add("hidden");
     mapWrap.classList.remove("hidden");
-    $("playerMapAnswerStatus").textContent = q.revealedTarget ? `Lösung: ${q.revealedTarget.name || "Zielort"} – die richtige Position ist markiert.` : alreadyAnswered ? "Dein Standort wurde registriert." : "Noch kein Standort ausgewählt.";
+    $("playerMapAnswerStatus").textContent = alreadyAnswered ? "Dein Standort wurde registriert." : (q.status === "active" ? "Noch kein Standort ausgewählt." : "Antwortphase beendet – die Auswertung läuft.");
     {
       // Einheitliche, feste Deutschlandansicht für jede Kartenfrage – auch nach Abgabe.
       const region = [51.1,10.4,6];
@@ -401,8 +401,9 @@ function renderCurrentQuestion(q) {
             dragging:false,
             tap:true
           }).setView([region[0],region[1]],region[2]);
-          // Straßenkarte mit Orientierungspunkten und Ortsbeschriftungen; kein API-Schlüssel nötig.
-          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+          // Neutrale Relief-Grundkarte ohne Städte-, Orts- oder Straßennamen.
+          // Bundesländergrenzen und Deutschlandumriss werden separat als GeoJSON ergänzt.
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}", {
             minZoom:1,
             maxZoom:8,
             attribution:'Tiles &copy; Esri'
@@ -425,13 +426,9 @@ function renderCurrentQuestion(q) {
             sendAnswer({lat:event.latlng.lat,lng:event.latlng.lng});
           });
         }
-        if (q.revealedTarget && Number.isFinite(Number(q.revealedTarget.lat)) && Number.isFinite(Number(q.revealedTarget.lng))) {
-          if (playerAnswerMarker) playerAnswerMap.removeLayer(playerAnswerMarker);
-          playerAnswerMarker = L.marker([Number(q.revealedTarget.lat), Number(q.revealedTarget.lng)]).addTo(playerAnswerMap)
-            .bindPopup(`Richtiger Standort: ${q.revealedTarget.name || "Lösung"}`).openPopup();
-          playerMapAnswered = true;
-          playerAnswerMap.dragging.disable();
-        } else if (q.status !== "active" || alreadyAnswered) {
+        // Die richtige Position wird niemals in der Spieler-Auswahlkarte angezeigt.
+        // Sie erscheint ausschließlich in der separaten Auswertung (goldenes Z).
+        if (q.status !== "active" || alreadyAnswered) {
           playerAnswerMap.dragging.disable();
         }
         playerAnswerMap.invalidateSize();
@@ -855,8 +852,12 @@ function renderFinalResults(payload) {
     $("revealPlayerResult").textContent = finished ? "Alle Platzierungen wurden aufgedeckt." : current.items.map(item => `${item.points} Punkte`).join(" · ");
     $("revealProgressBar").style.width = `${finished ? 100 : Math.min(100, ((elapsed % (seconds*1000)) / (seconds*1000))*100)}%`;
     standings.innerHTML = "";
-    const visible = finished ? revealGroups : revealGroups.slice(0, index + 1);
-    visible.forEach(group => group.items.forEach(item => {
+    // Enthüllung bleibt vom letzten zum ersten Platz; die Tabelle selbst
+    // wird jedoch immer in korrekter Rangfolge angezeigt: Platz 1 zuerst.
+    const visiblePlayerIds = new Set((finished ? revealGroups : revealGroups.slice(0, index + 1))
+      .flatMap(group => group.items.map(item => item.playerId)));
+    groups.forEach(group => group.items.forEach(item => {
+      if (!visiblePlayerIds.has(item.playerId)) return;
       const row = document.createElement("div");
       row.className = `reveal-standing-row${ownResultName(item.playerName) ? " own-player" : ""}`;
       row.textContent = `${item.playerName} – ${group.rank}. Platz · ${item.points} Punkte`;

@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.53 – Ergebnisenthüllung und Platzierungsanzeige
+# Nordic Quiz Arena V1.6.56 – Neutrale Spielerkarte ohne Ortsnamen
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -83,3 +83,22 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Fehler behoben: Die App-Skripte werden erst nach den Ergebnis- und Rundeneinblendungs-Elementen geladen.
 - Dadurch ist der Button `revealClose` beim Setzen seines Event-Handlers bereits im DOM vorhanden; ein JavaScript-Abbruch bei der Seiteninitialisierung wird vermieden.
 - Die Passwortprüfung und Sitzungsverwaltung auf dem Server wurden nicht verändert.
+
+
+## V1.6.55 – Abschlussrangliste sortiert
+- Die zeitliche Enthüllung läuft weiterhin vom letzten bis zum ersten Platz.
+- Die sichtbare Tabelle wird unabhängig davon in korrekter Rangfolge angezeigt: 1. Platz oben, danach die weiteren Plätze.
+- Gleichplatzierte bleiben gemeinsam auf demselben Rang.
+
+
+## V1.6.55 – Kartenlösung verborgen
+- Der richtige Standort wird nicht mehr an die öffentliche Spielerfrage übertragen.
+- Die Spieler-Auswahlkarte zeigt während und nach der Tippabgabe keine Lösungsmarkierung und kein Popup.
+- Die Lösung bleibt in der separaten Auswertung mit goldenem Z sichtbar.
+
+
+## V1.6.56 – Neutrale Spielerkarte
+- Die Spieler-Auswahlkarte verwendet jetzt eine neutrale Relief-Grundkarte ohne Städte-, Orts- oder Straßennamen.
+- Deutschlandumriss und Bundesländergrenzen bleiben als separate Geometrien sichtbar.
+- Tippmarker, feste Deutschlandansicht und Koordinatenübertragung bleiben unverändert.
+- Die separate Auswertungskarte wird nicht verändert.

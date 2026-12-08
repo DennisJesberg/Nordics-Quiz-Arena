@@ -1,8 +1,8 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.53",
+  "version": "1.6.56",
   "private": true,
-  "description": "Nordic Quiz Arena – zeitgesteuerte Platzierungsenthüllung, Deutschlandkarte und Abschlussrangliste",
+  "description": "Nordic Quiz Arena – neutrale Deutschlandkarte ohne Ortsbeschriftungen und Abschlussrangliste",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
