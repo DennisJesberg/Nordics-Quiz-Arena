@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.52 – Ergebnisenthüllung und Platzierungsanzeige
+# Nordic Quiz Arena V1.6.53 – Ergebnisenthüllung und Platzierungsanzeige
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -77,3 +77,9 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Abschlussrangliste: Enthüllung vom letzten bis zum ersten Platz mit synchronem Timer (Standard 8 Sekunden, einstellbar 3–15 Sekunden).
 - Eigener Spielername wird in den Ergebnislisten hervorgehoben.
 - Master kann die Abschlussansicht schließen; alle Spieler kehren gleichzeitig zur normalen Quizansicht zurück. Das gespeicherte Quiz bleibt abgeschlossen.
+
+
+## V1.6.53 – Master-Login-Initialisierung korrigiert
+- Fehler behoben: Die App-Skripte werden erst nach den Ergebnis- und Rundeneinblendungs-Elementen geladen.
+- Dadurch ist der Button `revealClose` beim Setzen seines Event-Handlers bereits im DOM vorhanden; ein JavaScript-Abbruch bei der Seiteninitialisierung wird vermieden.
+- Die Passwortprüfung und Sitzungsverwaltung auf dem Server wurden nicht verändert.
