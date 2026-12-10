@@ -738,6 +738,7 @@ function buildPlacementGroups(results, questionType = null) {
     const byPoints = Number(b.points || 0) - Number(a.points || 0);
     if (byPoints) return byPoints;
     if (questionType === "map") return Number(a.distanceKmExact ?? a.distanceKm ?? Infinity) - Number(b.distanceKmExact ?? b.distanceKm ?? Infinity);
+    if (questionType === "estimate") return Number(a.deviationPercent ?? Infinity) - Number(b.deviationPercent ?? Infinity);
     return String(a.playerName || "").localeCompare(String(b.playerName || ""), "de");
   });
   const groups = [];

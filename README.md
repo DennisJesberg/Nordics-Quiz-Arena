@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.60 – Eigene Spielernamenmarkierung und präzise Städtewertung
+# Nordic Quiz Arena V1.6.61 – Schätzfragen-Sortierung bei gleicher Punktzahl
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -127,3 +127,10 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Der goldene Rahmen umfasst in der Spieler- und Master-Rangliste die komplette eigene Zeile inklusive Platz, Name und Punkten.
 - Schätzfragen erkennen Zahlen mit angehängten Einheiten (z. B. `13223km`) sowie Leerzeichen als Tausendertrennung und Dezimalkommas.
 - Die vereinbarte Prozentwertung bleibt bestehen: bis 10 % = 100 Punkte, danach je weitere 10 Prozentpunkte 10 Punkte weniger; über 100 % = 0 Punkte.
+
+
+## V1.6.61 – Sortierung bei Schätzfragen
+
+- Bei gleicher Punktzahl werden Ergebnisse von Schätzfragen nach prozentualer Abweichung aufsteigend sortiert (kleinste Abweichung zuerst).
+- Die Platzierung richtet sich weiterhin ausschließlich nach Punkten: Spieler mit gleicher Punktzahl behalten denselben Rang.
+- Andere Fragetypen und deren Sortier-/Platzierungsregeln bleiben unverändert.
