@@ -719,6 +719,7 @@ app.post("/api/master/questions", requireMaster, async (req, res) => {
   if (!store.categories.includes(category)) return res.status(400).json({ error: "Bitte eine vorhandene Kategorie auswählen." });
   const options = Array.isArray(b.options) ? b.options.map(x => String(x).trim()).filter(Boolean).slice(0,4) : [];
   if (type === "multiple_choice" && options.length < 2) return res.status(400).json({ error: "Multiple Choice benötigt mindestens zwei Antwortmöglichkeiten." });
+  if (type === "picture" && (options.length !== 4 || new Set(options).size !== 4)) return res.status(400).json({ error: "Das Bilderquiz benötigt genau vier unterschiedliche Antwortmöglichkeiten." });
   const imageData = type === "picture" ? String(b.imageData || "") : "";
   if (type === "picture" && !imageData) return res.status(400).json({ error: "Bitte ein Bild für das Bilderquiz auswählen." });
   if (imageData && (!/^data:image\/(png|jpeg|webp);base64,/.test(imageData) || imageData.length > 5600000)) return res.status(400).json({ error: "Bild ungültig oder zu groß. Erlaubt sind PNG, JPG und WebP bis 4 MB." });
@@ -729,6 +730,7 @@ app.post("/api/master/questions", requireMaster, async (req, res) => {
     if (!target) return res.status(400).json({ error: "Bitte einen gespeicherten Zielort auswählen." });
     answer = target.name;
   } else if (!answer) return res.status(400).json({ error: "Bitte die richtige Antwort eintragen." });
+  if (type === "picture" && !options.includes(answer)) return res.status(400).json({ error: "Die richtige Antwort muss genau einer der vier Antwortmöglichkeiten entsprechen." });
   const question = {
     id: crypto.randomUUID(), text, type, category, options, answer,
     ...(target ? { targetLocationId: target.id, targetLocationName: target.name, targetState: target.state, targetLat: target.lat, targetLng: target.lng } : {}),
@@ -750,6 +752,7 @@ app.put("/api/master/questions/:id", requireMaster, async (req, res) => {
   if (type === "picture" && !imageData) return res.status(400).json({ error: "Bitte ein Bild für das Bilderquiz auswählen." });
   if (imageData && (!/^data:image\/(png|jpeg|webp);base64,/.test(imageData) || imageData.length > 5600000)) return res.status(400).json({ error: "Bild ungültig oder zu groß. Erlaubt sind PNG, JPG und WebP bis 4 MB." });
   if (type === "multiple_choice" && options.length < 2) return res.status(400).json({ error: "Multiple Choice benötigt mindestens zwei Antwortmöglichkeiten." });
+  if (type === "picture" && (options.length !== 4 || new Set(options).size !== 4)) return res.status(400).json({ error: "Das Bilderquiz benötigt genau vier unterschiedliche Antwortmöglichkeiten." });
   let answer = String(b.answer || "").trim();
   let target = null;
   if (type === "map") {
@@ -757,6 +760,7 @@ app.put("/api/master/questions/:id", requireMaster, async (req, res) => {
     if (!target) return res.status(400).json({ error: "Bitte einen gespeicherten Zielort auswählen." });
     answer = target.name;
   } else if (!answer) return res.status(400).json({ error: "Antwortangaben sind unvollständig." });
+  if (type === "picture" && !options.includes(answer)) return res.status(400).json({ error: "Die richtige Antwort muss genau einer der vier Antwortmöglichkeiten entsprechen." });
   Object.assign(q,{text,type,category,options,answer,updatedAt:new Date().toISOString()});
   if (type === "picture") q.imageData = imageData; else delete q.imageData;
   delete q.targetLocationId; delete q.targetLocationName; delete q.targetState; delete q.targetLat; delete q.targetLng;

@@ -147,7 +147,7 @@
               <input id="editingQuestionId" type="hidden"><label>Fragetext<textarea id="questionText" rows="3" maxlength="500" required placeholder="Deine Frage …"></textarea></label>
               <label>Fragetyp<select id="questionType"><option value="multiple_choice">Multiple Choice</option><option value="picture">Bilderrätsel</option><option value="map">Städte auf Karte markieren</option><option value="estimate">Schätzfrage</option><option value="true_false">Richtig oder falsch</option></select></label>
               <label>Kategorie<select id="questionCategory"></select></label>
-              <div id="questionOptionsWrap"><label>Antwortmöglichkeiten (eine pro Zeile)<textarea id="questionOptions" rows="4" placeholder="Antwort 1&#10;Antwort 2&#10;Antwort 3&#10;Antwort 4"></textarea></label></div>
+              <div id="questionOptionsWrap"><label>Antwortmöglichkeiten (eine pro Zeile)<textarea id="questionOptions" rows="4" placeholder="Antwort A&#10;Antwort B&#10;Antwort C&#10;Antwort D"></textarea></label></div>
               <div id="mapTargetWrap" class="map-target-wrap hidden">
                 <p class="form-help">Wähle ein gespeichertes Ziel aus der Städteverwaltung. Name und Koordinaten werden automatisch übernommen.</p>
                 <label>Bundesland<select id="mapTargetState"><option value="">Bundesland auswählen …</option></select></label>
@@ -325,7 +325,7 @@
             <div class="player-question-content">
               <p id="playerQuestionCategory" class="question-category"></p>
               <h3 id="playerQuestionText">Warte auf die nächste Frage …</h3>
-              <div id="playerPictureWrap" class="player-picture-wrap hidden"><img id="playerQuestionPicture" alt="Bilderrätsel" /></div><div id="playerQuestionOptions" class="player-question-options"></div>
+              <div id="playerPictureWrap" class="player-picture-wrap hidden"><canvas id="playerQuestionPicture" aria-label="Bilderrätsel" role="img"></canvas></div><div id="playerQuestionOptions" class="player-question-options"></div>
               <div id="playerMapAnswerWrap" class="player-map-answer-wrap hidden"><div class="player-map-heading"><strong>Deutschlandkarte</strong><span>Alle Bundesländer · feste Kartenansicht</span></div><p class="map-answer-hint">Setze deinen Tipp direkt auf die Karte. Tippe auf die vermutete Position – deine Antwort wird sofort abgegeben.</p><div id="playerAnswerMap" aria-label="Deutschlandkarte mit Bundesländergrenzen zur Standortauswahl"></div><p id="playerMapAnswerStatus" class="map-answer-status">Noch kein Standort ausgewählt.</p></div>
               <div id="playerAnswerControls" class="player-answer-controls hidden"><input id="playerAnswerInput" type="text" maxlength="200" placeholder="Deine Antwort …"><button id="submitPlayerAnswer" class="primary" type="button">Antwort absenden</button></div>
               <div class="question-countdown"><strong id="questionTimer">--</strong><span>Sekunden</span></div>
@@ -367,6 +367,6 @@
   <!-- Scripts erst laden, nachdem alle von app.js verwendeten Elemente im DOM stehen. -->
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=1.6.62"></script>
+  <script src="/app.js?v=1.6.63"></script>
 </body>
 </html>

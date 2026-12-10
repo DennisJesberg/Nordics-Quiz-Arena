@@ -585,4 +585,4 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .picture-upload-wrap{display:grid;gap:10px;margin:12px 0;padding:14px;border:1px solid rgba(231,199,127,.28);border-radius:12px;background:rgba(231,199,127,.045)}
 .question-picture-preview{display:block;max-width:100%;max-height:220px;object-fit:contain;border-radius:10px}
 .player-picture-wrap{display:flex;justify-content:center;align-items:center;width:100%;margin:16px auto;overflow:hidden;border-radius:14px;background:#10151c;min-height:180px;max-height:440px}
-.player-picture-wrap img{display:block;width:100%;max-height:440px;object-fit:contain;transition:filter .2s linear;will-change:filter}
+.player-picture-wrap canvas{display:block;width:100%;max-height:440px;object-fit:contain;border-radius:14px}

@@ -1,8 +1,8 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.62",
+  "version": "1.6.63",
   "private": true,
-  "description": "Nordic Quiz Arena – Bilderquiz mit PC-Upload, Google-Drive-Speicherung und 30 Sekunden Antwortzeit",
+  "description": "Nordic Quiz Arena – Bilderquiz mit vier Antworten und punktueller Schärfeanimation",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

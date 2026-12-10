@@ -341,8 +341,55 @@ function addGermanyBoundaryLayers(map) {
   });
 }
 
+let pictureRevealFrame = null;
+let pictureRevealImage = null;
+let pictureRevealCanvas = null;
+let pictureRevealQuestionId = null;
+function stopPictureReveal() {
+  if (pictureRevealFrame) cancelAnimationFrame(pictureRevealFrame);
+  pictureRevealFrame = null; pictureRevealImage = null; pictureRevealCanvas = null; pictureRevealQuestionId = null;
+}
+function startPictureReveal(q) {
+  stopPictureReveal();
+  const canvas = $("playerQuestionPicture");
+  if (!canvas || !q?.imageData) return;
+  const image = new Image();
+  pictureRevealCanvas = canvas; pictureRevealImage = image; pictureRevealQuestionId = q.id;
+  image.onload = () => {
+    if (pictureRevealQuestionId !== q.id) return;
+    const maxWidth = 1200, scale = Math.min(1, maxWidth / image.naturalWidth);
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    const sharp = document.createElement("canvas"); sharp.width = width; sharp.height = height;
+    sharp.getContext("2d").drawImage(image, 0, 0, width, height);
+    const mask = document.createElement("canvas"); mask.width = width; mask.height = height;
+    const mctx = mask.getContext("2d");
+    // Deterministic point distribution: every client reveals the same image regions in the same order.
+    let seed = [...String(q.id)].reduce((a,c)=>((a*31)+c.charCodeAt(0))>>>0, 2166136261);
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const minSide = Math.min(width, height);
+    const spots = Array.from({length:110}, (_,i)=>({x:rand()*width,y:rand()*height,r:minSide*(.022+rand()*.026),at:i/110}));
+    const draw = () => {
+      if (pictureRevealQuestionId !== q.id || !pictureRevealCanvas) return;
+      const remaining = q.status === "active" && q.endsAt ? Math.max(0, (q.endsAt-serverNow())/1000) : 0;
+      const progress = q.status === "active" ? Math.max(0, Math.min(1, 1-remaining/30)) : 1;
+      ctx.clearRect(0,0,width,height); ctx.save(); ctx.filter = progress >= 1 ? "none" : "blur(24px)"; ctx.drawImage(image,0,0,width,height); ctx.restore();
+      mctx.clearRect(0,0,width,height);
+      if (progress >= 1) { ctx.clearRect(0,0,width,height); ctx.drawImage(image,0,0,width,height); }
+      spots.forEach(spot=>{ if (spot.at > progress) return; const g=mctx.createRadialGradient(spot.x,spot.y,spot.r*.12,spot.x,spot.y,spot.r); g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.72,"rgba(255,255,255,.96)"); g.addColorStop(1,"rgba(255,255,255,0)"); mctx.fillStyle=g; mctx.beginPath(); mctx.arc(spot.x,spot.y,spot.r,0,Math.PI*2); mctx.fill(); });
+      const layer=document.createElement("canvas"); layer.width=width; layer.height=height; const lctx=layer.getContext("2d"); lctx.drawImage(sharp,0,0); lctx.globalCompositeOperation="destination-in"; lctx.drawImage(mask,0,0); ctx.drawImage(layer,0,0);
+      if (q.status === "active" && progress < 1) pictureRevealFrame = requestAnimationFrame(draw); else pictureRevealFrame = null;
+    };
+    draw();
+  };
+  image.src = q.imageData;
+}
+
 function renderCurrentQuestion(q) {
   if (questionTimerInterval) clearInterval(questionTimerInterval);
+  stopPictureReveal();
   const panel = $("playerQuestionPanel");
   if (!q) { panel?.classList.add("hidden"); return; }
   panel?.classList.remove("hidden");
@@ -367,9 +414,7 @@ function renderCurrentQuestion(q) {
   const pictureWrap = $("playerPictureWrap");
   pictureWrap.classList.toggle("hidden", q.type !== "picture" || !q.imageData);
   if (q.type === "picture" && q.imageData) {
-    const picture = $("playerQuestionPicture");
-    picture.src = q.imageData;
-    picture.style.filter = q.status === "active" ? "blur(24px)" : "none";
+    startPictureReveal(q);
   }
   controls.classList.toggle("hidden", !canAnswer || q.type === "map");
   input.classList.add("hidden");
@@ -500,10 +545,7 @@ function renderCurrentQuestion(q) {
   const updateTimer = () => {
     const remaining = q.status === "active" && q.endsAt ? Math.max(0, Math.ceil((q.endsAt - serverNow()) / 1000)) : q.status === "time_up" ? 0 : q.remainingMs != null ? Math.ceil(q.remainingMs / 1000) : 0;
     $("questionTimer").textContent = String(remaining);
-    if (q.type === "picture" && q.imageData) {
-      const blur = q.status === "active" ? Math.max(0, 24 * Math.pow(remaining / 30, 1.65)) : 0;
-      $("playerQuestionPicture").style.filter = `blur(${blur.toFixed(1)}px)`;
-    }
+
     if (q.status !== "active" && q.type === "picture" && q.correctAnswer) $("playerQuestionState").textContent = `Richtige Antwort: ${q.correctAnswer}`;
     if (q.status === "time_up") $("playerQuestionState").textContent = "Die Antwortzeit ist abgelaufen.";
     else if (q.status !== "active") $("playerQuestionState").textContent = "Frage pausiert oder beendet.";
@@ -1288,13 +1330,14 @@ function renderMapTargetCities(selectedId = "") {
 }
 function syncQuestionTypeFields() {
   const isMap = $("questionType").value === "map";
-  $("questionOptionsWrap").classList.toggle("hidden", $("questionType").value !== "multiple_choice");
+  const isPicture = $("questionType").value === "picture";
+  $("questionOptionsWrap").classList.toggle("hidden", !["multiple_choice", "picture"].includes($("questionType").value));
+  const optionsLabel = $("questionOptionsWrap").querySelector("label");
+  if (optionsLabel) optionsLabel.firstChild.textContent = isPicture ? "Vier Antwortmöglichkeiten (eine pro Zeile)" : "Antwortmöglichkeiten (eine pro Zeile)";
   $("mapTargetWrap").classList.toggle("hidden", !isMap);
   $("questionAnswerWrap").classList.toggle("hidden", isMap);
   $("questionAnswer").required = !isMap;
-  const isPicture = $("questionType").value === "picture";
   $("pictureUploadWrap").classList.toggle("hidden", !isPicture);
-  $("questionOptionsWrap").classList.toggle("hidden", $("questionType").value !== "multiple_choice");
 }
 const expandedQuestionCategories = new Set();
 
