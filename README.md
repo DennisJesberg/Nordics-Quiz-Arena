@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.61 – Schätzfragen-Sortierung bei gleicher Punktzahl
+# Nordic Quiz Arena V1.6.62 – Schätzfragen-Sortierung bei gleicher Punktzahl
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -134,3 +134,11 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Bei gleicher Punktzahl werden Ergebnisse von Schätzfragen nach prozentualer Abweichung aufsteigend sortiert (kleinste Abweichung zuerst).
 - Die Platzierung richtet sich weiterhin ausschließlich nach Punkten: Spieler mit gleicher Punktzahl behalten denselben Rang.
 - Andere Fragetypen und deren Sortier-/Platzierungsregeln bleiben unverändert.
+
+
+## V1.6.62
+- Bilderrätsel können vom Master am PC mit PNG-, JPG- oder WebP-Dateien bis 4 MB angelegt werden.
+- Das Bild wird als Teil der Fragenbibliothek gespeichert und dadurch über die bestehende Google-Drive-Synchronisation dauerhaft gesichert.
+- Spieler erhalten dasselbe Bild und sehen während des Countdowns einen synchronen Schärfeverlauf.
+- Bilderrätsel erhalten fest 30 Sekunden Antwortzeit; alle anderen Fragetypen behalten die bisherige Zeitbegrenzung von maximal 20 Sekunden.
+- Nach Ablauf wird die richtige Antwort eingeblendet.

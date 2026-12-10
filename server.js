@@ -22,7 +22,7 @@ if (!PASSWORD) {
   console.error("FEHLER: MASTER_PASSWORD ist in Render nicht gesetzt.");
 }
 
-app.use(express.json());
+app.use(express.json({ limit: "6mb" }));
 
 const sessionMiddleware = session({
   secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex"),
@@ -101,7 +101,7 @@ function scoreSubmittedAnswer(question, submitted, pointsPerQuestion = 100) {
 }
 function publicQuestion(q) {
   if (!q) return null;
-  return { serverTime: Date.now(), id: q.id, text: q.text, type: q.type, category: q.category, targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && ["multiple_choice", "true_false"].includes(q.type) ? { correctAnswer: q.answer } : {}) };
+  return { serverTime: Date.now(), id: q.id, text: q.text, type: q.type, category: q.category, targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && ["multiple_choice", "true_false", "picture"].includes(q.type) ? { correctAnswer: q.answer } : {}), ...(q.type === "picture" && q.imageData ? { imageData: q.imageData } : {}) };
 }
 function buildQuestionReveal(room, question) {
   if (!question || !["map", "estimate"].includes(question.type)) return null;
@@ -189,8 +189,8 @@ function releasePreparedQuestion(room) {
     io.to(room.code).emit("quiz:plan-error", { message: "Eine vorbereitete Frage wurde nicht gefunden. Bitte Quizabend prüfen." });
     return;
   }
-  const answerTime = Math.max(1, Math.min(20, Number(room.settings?.answerTime) || 20));
-  room.currentQuestion = { id:q.id, text:q.text, type:q.type, category:q.category||"Allgemein", roundName:round.name, roundIndex:plan.roundIndex, options:Array.isArray(q.options)?q.options:[], answer:q.answer, targetLocationId:q.targetLocationId, targetLocationName:q.targetLocationName, targetLat:q.targetLat, targetLng:q.targetLng, answerTime, startedAt:Date.now(), endsAt:Date.now()+answerTime*1000, pausedDurationMs:0, pauseStartedAt:null, status:"active" };
+  const answerTime = q.type === "picture" ? 30 : Math.max(1, Math.min(20, Number(room.settings?.answerTime) || 20));
+  room.currentQuestion = { id:q.id, text:q.text, type:q.type, category:q.category||"Allgemein", roundName:round.name, roundIndex:plan.roundIndex, options:Array.isArray(q.options)?q.options:[], answer:q.answer, imageData:q.imageData || null, targetLocationId:q.targetLocationId, targetLocationName:q.targetLocationName, targetLat:q.targetLat, targetLng:q.targetLng, answerTime, startedAt:Date.now(), endsAt:Date.now()+answerTime*1000, pausedDurationMs:0, pauseStartedAt:null, status:"active" };
   for (const player of room.players.values()) { player.answerSubmitted=false; player.submittedAnswer=null; player.answerQuestionId=q.id; player.answerSubmittedAt=null; player.answerResponseTimeMs=null; player.lastQuestionPoints=0; }
   scheduleQuestionTimer(room);
   io.to(room.code).emit("quiz:question", publicQuestion(room.currentQuestion));
@@ -719,6 +719,9 @@ app.post("/api/master/questions", requireMaster, async (req, res) => {
   if (!store.categories.includes(category)) return res.status(400).json({ error: "Bitte eine vorhandene Kategorie auswählen." });
   const options = Array.isArray(b.options) ? b.options.map(x => String(x).trim()).filter(Boolean).slice(0,4) : [];
   if (type === "multiple_choice" && options.length < 2) return res.status(400).json({ error: "Multiple Choice benötigt mindestens zwei Antwortmöglichkeiten." });
+  const imageData = type === "picture" ? String(b.imageData || "") : "";
+  if (type === "picture" && !imageData) return res.status(400).json({ error: "Bitte ein Bild für das Bilderquiz auswählen." });
+  if (imageData && (!/^data:image\/(png|jpeg|webp);base64,/.test(imageData) || imageData.length > 5600000)) return res.status(400).json({ error: "Bild ungültig oder zu groß. Erlaubt sind PNG, JPG und WebP bis 4 MB." });
   let answer = String(b.answer || "").trim();
   let target = null;
   if (type === "map") {
@@ -729,6 +732,7 @@ app.post("/api/master/questions", requireMaster, async (req, res) => {
   const question = {
     id: crypto.randomUUID(), text, type, category, options, answer,
     ...(target ? { targetLocationId: target.id, targetLocationName: target.name, targetState: target.state, targetLat: target.lat, targetLng: target.lng } : {}),
+    ...(type === "picture" ? { imageData } : {}),
     createdAt: new Date().toISOString()
   };
   store.questions.unshift(question); writeQuestionStore(store); res.status(201).json({ question, store });
@@ -742,6 +746,9 @@ app.put("/api/master/questions/:id", requireMaster, async (req, res) => {
   if (text.length < 5 || text.length > 500 || !["multiple_choice","picture","map","estimate","true_false"].includes(type)) return res.status(400).json({ error: "Bitte Frage und Fragetyp prüfen." });
   const category = String(b.category || "").trim(); if (!store.categories.includes(category)) return res.status(400).json({ error: "Kategorie nicht gefunden." });
   const options = Array.isArray(b.options) ? b.options.map(x=>String(x).trim()).filter(Boolean).slice(0,4) : [];
+  const imageData = type === "picture" ? String(b.imageData || q.imageData || "") : "";
+  if (type === "picture" && !imageData) return res.status(400).json({ error: "Bitte ein Bild für das Bilderquiz auswählen." });
+  if (imageData && (!/^data:image\/(png|jpeg|webp);base64,/.test(imageData) || imageData.length > 5600000)) return res.status(400).json({ error: "Bild ungültig oder zu groß. Erlaubt sind PNG, JPG und WebP bis 4 MB." });
   if (type === "multiple_choice" && options.length < 2) return res.status(400).json({ error: "Multiple Choice benötigt mindestens zwei Antwortmöglichkeiten." });
   let answer = String(b.answer || "").trim();
   let target = null;
@@ -751,6 +758,7 @@ app.put("/api/master/questions/:id", requireMaster, async (req, res) => {
     answer = target.name;
   } else if (!answer) return res.status(400).json({ error: "Antwortangaben sind unvollständig." });
   Object.assign(q,{text,type,category,options,answer,updatedAt:new Date().toISOString()});
+  if (type === "picture") q.imageData = imageData; else delete q.imageData;
   delete q.targetLocationId; delete q.targetLocationName; delete q.targetState; delete q.targetLat; delete q.targetLng;
   if (target) Object.assign(q,{targetLocationId:target.id,targetLocationName:target.name,targetState:target.state,targetLat:target.lat,targetLng:target.lng});
   writeQuestionStore(store); res.json({store});
@@ -1132,8 +1140,8 @@ io.on("connection", socket => {
     const store = readQuestionStore();
     const q = (store.questions || []).find(item => String(item.id) === String(questionId));
     if (!q) return callback({ error: "Die ausgewählte Frage wurde nicht gefunden. Bitte Fragenliste neu laden." });
-    const answerTime = Math.max(1, Math.min(20, Number(room.settings?.answerTime) || 20));
-    room.currentQuestion = { id: q.id, text: q.text, type: q.type, category: q.category || "Allgemein", roundName: "Freies Quiz", roundIndex: null, options: Array.isArray(q.options) ? q.options : [], answer: q.answer, targetLocationId: q.targetLocationId, targetLocationName: q.targetLocationName, targetLat: q.targetLat, targetLng: q.targetLng, answerTime, startedAt: Date.now(), endsAt: Date.now() + answerTime * 1000, pausedDurationMs: 0, pauseStartedAt: null, status: "active" };
+    const answerTime = q.type === "picture" ? 30 : Math.max(1, Math.min(20, Number(room.settings?.answerTime) || 20));
+    room.currentQuestion = { id: q.id, text: q.text, type: q.type, category: q.category || "Allgemein", roundName: "Freies Quiz", roundIndex: null, options: Array.isArray(q.options) ? q.options : [], answer: q.answer, imageData: q.imageData || null, targetLocationId: q.targetLocationId, targetLocationName: q.targetLocationName, targetLat: q.targetLat, targetLng: q.targetLng, answerTime, startedAt: Date.now(), endsAt: Date.now() + answerTime * 1000, pausedDurationMs: 0, pauseStartedAt: null, status: "active" };
     for (const player of room.players.values()) {
       player.answerSubmitted = false;
       player.submittedAnswer = null;

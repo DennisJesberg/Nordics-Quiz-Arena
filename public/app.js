@@ -364,6 +364,13 @@ function renderCurrentQuestion(q) {
   const alreadyAnswered = Boolean(latestRoom?.players?.find(player => player.name === currentPlayerName)?.answered);
   const canAnswer = q.status === "active" && !alreadyAnswered;
   mapWrap.classList.toggle("hidden", q.type !== "map");
+  const pictureWrap = $("playerPictureWrap");
+  pictureWrap.classList.toggle("hidden", q.type !== "picture" || !q.imageData);
+  if (q.type === "picture" && q.imageData) {
+    const picture = $("playerQuestionPicture");
+    picture.src = q.imageData;
+    picture.style.filter = q.status === "active" ? "blur(24px)" : "none";
+  }
   controls.classList.toggle("hidden", !canAnswer || q.type === "map");
   input.classList.add("hidden");
 
@@ -493,6 +500,11 @@ function renderCurrentQuestion(q) {
   const updateTimer = () => {
     const remaining = q.status === "active" && q.endsAt ? Math.max(0, Math.ceil((q.endsAt - serverNow()) / 1000)) : q.status === "time_up" ? 0 : q.remainingMs != null ? Math.ceil(q.remainingMs / 1000) : 0;
     $("questionTimer").textContent = String(remaining);
+    if (q.type === "picture" && q.imageData) {
+      const blur = q.status === "active" ? Math.max(0, 24 * Math.pow(remaining / 30, 1.65)) : 0;
+      $("playerQuestionPicture").style.filter = `blur(${blur.toFixed(1)}px)`;
+    }
+    if (q.status !== "active" && q.type === "picture" && q.correctAnswer) $("playerQuestionState").textContent = `Richtige Antwort: ${q.correctAnswer}`;
     if (q.status === "time_up") $("playerQuestionState").textContent = "Die Antwortzeit ist abgelaufen.";
     else if (q.status !== "active") $("playerQuestionState").textContent = "Frage pausiert oder beendet.";
     else if (!alreadyAnswered && $("playerQuestionState").textContent !== "Deine Antwort wurde abgegeben. Warte auf die Auswertung.") $("playerQuestionState").textContent = "Frage läuft – Antwortzeit";
@@ -1280,6 +1292,9 @@ function syncQuestionTypeFields() {
   $("mapTargetWrap").classList.toggle("hidden", !isMap);
   $("questionAnswerWrap").classList.toggle("hidden", isMap);
   $("questionAnswer").required = !isMap;
+  const isPicture = $("questionType").value === "picture";
+  $("pictureUploadWrap").classList.toggle("hidden", !isPicture);
+  $("questionOptionsWrap").classList.toggle("hidden", $("questionType").value !== "multiple_choice");
 }
 const expandedQuestionCategories = new Set();
 
@@ -1385,14 +1400,28 @@ function renderQuestionStore() {
   }
 }
 async function loadQuestionStore(){try{questionStore=await questionApi("/api/master/questions");await loadQuestionTargetLocations();renderQuestionStore();syncQuestionTypeFields();}catch(e){setQuestionMessage(e.message,"error");}}
-function resetQuestionForm(){$("questionForm").reset();$("editingQuestionId").value="";$("questionFormTitle").textContent="Neue Frage anlegen";renderMapTargetCities();syncQuestionTypeFields();setQuestionMessage("");}
-async function editQuestion(q){$("editingQuestionId").value=q.id;$("questionText").value=q.text;$("questionType").value=q.type;$("questionCategory").value=q.category;$("questionOptions").value=(q.options||[]).join("\n");$("questionAnswer").value=q.answer||"";syncQuestionTypeFields();if(q.type==="map"){await loadQuestionTargetLocations();$("mapTargetState").value=q.targetState||"";renderMapTargetCities(q.targetLocationId||"");}$("questionFormTitle").textContent="Frage bearbeiten";$("questionForm").scrollIntoView({behavior:"smooth",block:"start"});}
+function resetQuestionForm(){selectedQuestionImageData="";$("questionPicturePreview").classList.add("hidden");$("pictureUploadInfo").textContent="Das Bild wird zusammen mit der Frage in der Google-Drive-Fragenbibliothek gespeichert.";$("questionForm").reset();$("editingQuestionId").value="";$("questionFormTitle").textContent="Neue Frage anlegen";renderMapTargetCities();syncQuestionTypeFields();setQuestionMessage("");}
+async function editQuestion(q){$("editingQuestionId").value=q.id;$("questionText").value=q.text;$("questionType").value=q.type;$("questionCategory").value=q.category;$("questionOptions").value=(q.options||[]).join("\n");$("questionAnswer").value=q.answer||"";syncQuestionTypeFields();if(q.type==="picture"&&q.imageData){$("questionPicturePreview").src=q.imageData;$("questionPicturePreview").classList.remove("hidden");$("pictureUploadInfo").textContent="Gespeichertes Bild vorhanden. Du kannst es ersetzen.";}if(q.type==="map"){await loadQuestionTargetLocations();$("mapTargetState").value=q.targetState||"";renderMapTargetCities(q.targetLocationId||"");}$("questionFormTitle").textContent="Frage bearbeiten";$("questionForm").scrollIntoView({behavior:"smooth",block:"start"});}
 async function deleteQuestion(q){if(!confirm(`Frage wirklich löschen?\n\n${q.text}`))return;try{questionStore=await questionApi(`/api/master/questions/${encodeURIComponent(q.id)}`,{method:"DELETE"});renderQuestionStore();}catch(e){alert(e.message);}}
 $("newQuestion").onclick=resetQuestionForm;$("cancelQuestionEdit").onclick=resetQuestionForm;
 $("questionSearch").oninput=renderQuestionStore;$("questionCategoryFilter").onchange=renderQuestionStore;
 $("questionType").onchange=()=>{syncQuestionTypeFields();if($("questionType").value==="map")loadQuestionTargetLocations();};
+let selectedQuestionImageData = "";
+$("questionPictureFile").onchange = () => {
+  const file = $("questionPictureFile").files?.[0];
+  selectedQuestionImageData = "";
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 4 * 1024 * 1024) {
+    setQuestionMessage("Bitte PNG, JPG oder WebP bis maximal 4 MB auswählen.", "error");
+    $("questionPictureFile").value = ""; return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => { selectedQuestionImageData = String(reader.result || ""); $("questionPicturePreview").src = selectedQuestionImageData; $("questionPicturePreview").classList.remove("hidden"); $("pictureUploadInfo").textContent = `${file.name} · ${(file.size/1024/1024).toFixed(2)} MB · wird in Google Drive gespeichert`; };
+  reader.onerror = () => setQuestionMessage("Das Bild konnte nicht gelesen werden.", "error");
+  reader.readAsDataURL(file);
+};
 $("mapTargetState").onchange=()=>renderMapTargetCities();
-$("questionForm").onsubmit=async event=>{event.preventDefault();const id=$("editingQuestionId").value;const type=$("questionType").value;const payload={text:$("questionText").value,type,category:$("questionCategory").value,options:$("questionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),answer:type==="map"?"":$("questionAnswer").value,targetLocationId:type==="map"?$("mapTargetCity").value:""};try{const result=await questionApi(id?`/api/master/questions/${encodeURIComponent(id)}`:"/api/master/questions",{method:id?"PUT":"POST",body:JSON.stringify(payload)});questionStore=result.store;renderQuestionStore();resetQuestionForm();setQuestionMessage("Frage wurde gespeichert.","success");}catch(e){setQuestionMessage(e.message,"error");}};
+$("questionForm").onsubmit=async event=>{event.preventDefault();const id=$("editingQuestionId").value;const type=$("questionType").value;const existing=questionStore.questions.find(q=>q.id===id);const payload={text:$("questionText").value,type,category:$("questionCategory").value,options:$("questionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),answer:type==="map"?"":$("questionAnswer").value,targetLocationId:type==="map"?$("mapTargetCity").value:""};if(type==="picture")payload.imageData=selectedQuestionImageData||existing?.imageData||"";try{const result=await questionApi(id?`/api/master/questions/${encodeURIComponent(id)}`:"/api/master/questions",{method:id?"PUT":"POST",body:JSON.stringify(payload)});questionStore=result.store;renderQuestionStore();resetQuestionForm();setQuestionMessage("Frage wurde gespeichert.","success");}catch(e){setQuestionMessage(e.message,"error");}};
 $("categoryForm").onsubmit=async event=>{event.preventDefault();try{questionStore=await questionApi("/api/master/categories",{method:"POST",body:JSON.stringify({name:$("newCategoryName").value})});$("newCategoryName").value="";renderQuestionStore();}catch(e){alert(e.message);}};
 
 
