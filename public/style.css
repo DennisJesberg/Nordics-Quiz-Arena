@@ -564,3 +564,19 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 
 /* V1.6.59 – Nur den eigenen Spielernamen markieren */
 .own-player-name{display:inline-block;padding:2px 7px;border:1.5px solid #e7c77f;border-radius:7px;color:#ffe4a3;font-weight:850;box-shadow:0 0 0 1px rgba(231,199,127,.12)}
+
+
+/* V1.6.60 – Eigene Ranglisten-Zeile vollständig markieren */
+.ranking-table tr.own-player-row td,.master-scoreboard-table tr.own-player-row td{
+  border-top:1.5px solid #e7c77f;
+  border-bottom:1.5px solid #e7c77f;
+  background:linear-gradient(100deg,rgba(231,199,127,.16),rgba(70,54,24,.18));
+}
+.ranking-table tr.own-player-row td:first-child,.master-scoreboard-table tr.own-player-row td:first-child{
+  border-left:1.5px solid #e7c77f;
+  border-radius:10px 0 0 10px;
+}
+.ranking-table tr.own-player-row td:last-child,.master-scoreboard-table tr.own-player-row td:last-child{
+  border-right:1.5px solid #e7c77f;
+  border-radius:0 10px 10px 0;
+}

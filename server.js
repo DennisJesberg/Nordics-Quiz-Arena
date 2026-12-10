@@ -66,6 +66,12 @@ function distanceKm(lat1, lon1, lat2, lon2) {
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+function parseEstimateValue(value) {
+  // Erlaubt z. B. "13223km", "13 223 km" und Dezimalkommas.
+  const normalized = String(value ?? "").trim().replace(/\s+/g, "").replace(",", ".");
+  const match = normalized.match(/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)/);
+  return match ? Number(match[0]) : NaN;
+}
 function scoreSubmittedAnswer(question, submitted, pointsPerQuestion = 100) {
   const maxPoints = Math.max(1, Number(pointsPerQuestion) || 100);
   if (question.type === "map") {
@@ -81,8 +87,8 @@ function scoreSubmittedAnswer(question, submitted, pointsPerQuestion = 100) {
     return 0;
   }
   if (question.type === "estimate") {
-    const guess = Number(String(submitted).replace(",", "."));
-    const target = Number(String(question.answer).replace(",", "."));
+    const guess = parseEstimateValue(submitted);
+    const target = parseEstimateValue(question.answer);
     if (!Number.isFinite(guess) || !Number.isFinite(target)) return 0;
     const deviation = target === 0 ? (guess === 0 ? 0 : Infinity) : Math.abs(guess - target) / Math.abs(target) * 100;
     if (deviation <= 10) return 100;
@@ -110,8 +116,8 @@ function buildQuestionReveal(room, question) {
       var distanceKmExact = exactDistance;
     }
     if (question.type === "estimate" && answered) {
-      const guess = Number(String(submitted).replace(",", "."));
-      const target = Number(String(question.answer).replace(",", "."));
+      const guess = parseEstimateValue(submitted);
+      const target = parseEstimateValue(question.answer);
       if (Number.isFinite(guess) && Number.isFinite(target)) deviationPercent = target === 0 ? (guess === 0 ? 0 : null) : Math.round(Math.abs(guess-target) / Math.abs(target) * 1000) / 10;
     }
     return { playerId:id, playerName:player.name, answered, answer:submitted, points, distanceKm:distanceKmValue, ...(question.type === "map" ? { distanceKmExact: Number.isFinite(distanceKmExact) ? distanceKmExact : null } : {}), deviationPercent };

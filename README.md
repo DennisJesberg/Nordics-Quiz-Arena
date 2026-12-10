@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.59 – Eigene Spielernamenmarkierung und präzise Städtewertung
+# Nordic Quiz Arena V1.6.60 – Eigene Spielernamenmarkierung und präzise Städtewertung
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -116,8 +116,14 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Gleichplatzierte Spieler werden gemeinsam enthüllt und zusammenhängend angezeigt.
 
 
-## V1.6.59 – Eigener Spieler und Städtewertung
+## V1.6.60 – Eigener Spieler und Städtewertung
 - In Live-Rangliste, Master-Rangliste und Ergebnislisten wird ausschließlich der eigene Spielername mit einem goldenen Rahmen markiert. Andere Spielernamen erhalten keinen Rahmen.
 - Bei Städteraten entscheidet bei gleicher Punktzahl die exakte Entfernung zum Zielort über die Reihenfolge; geringere Entfernung bedeutet bessere Platzierung. Die angezeigte Entfernung bleibt auf eine Nachkommastelle gerundet.
 - Gleichstand bei Städteraten besteht nur bei gleicher Punktzahl und gleicher exakter Entfernung.
 - Schätzfragen und normale Quizfragen behalten ihre bisherige Punkte-/Gleichstandslogik.
+
+
+## V1.6.60
+- Der goldene Rahmen umfasst in der Spieler- und Master-Rangliste die komplette eigene Zeile inklusive Platz, Name und Punkten.
+- Schätzfragen erkennen Zahlen mit angehängten Einheiten (z. B. `13223km`) sowie Leerzeichen als Tausendertrennung und Dezimalkommas.
+- Die vereinbarte Prozentwertung bleibt bestehen: bis 10 % = 100 Punkte, danach je weitere 10 Prozentpunkte 10 Punkte weniger; über 100 % = 0 Punkte.

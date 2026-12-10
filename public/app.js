@@ -86,11 +86,12 @@ function renderRanking(players) {
     if (previousPoints === null || pointsValue !== previousPoints) rank = index + 1;
     previousPoints = pointsValue;
     const row = document.createElement("tr");
+    row.classList.toggle("own-player-row", ownResultName(player.name));
     const place = document.createElement("td");
     place.className = "ranking-place";
     place.textContent = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : String(rank);
     const name = document.createElement("td");
-    name.className = `ranking-name${ownResultName(player.name) ? " own-player-name" : ""}`;
+    name.className = "ranking-name";
     name.textContent = displayPlayerName(player);
     const points = document.createElement("td");
     points.className = "ranking-points";
@@ -121,11 +122,12 @@ function renderMasterRanking(players) {
     if (previousPoints === null || pointsValue !== previousPoints) rank = index + 1;
     previousPoints = pointsValue;
     const row = document.createElement("tr");
+    row.classList.toggle("own-player-row", ownResultName(player.name));
     const place = document.createElement("td");
     place.className = "master-rank-place";
     place.textContent = rank === 1 ? "🥇 1" : rank === 2 ? "🥈 2" : rank === 3 ? "🥉 3" : String(rank);
     const name = document.createElement("td");
-    name.className = `master-rank-name${ownResultName(player.name) ? " own-player-name" : ""}`;
+    name.className = "master-rank-name";
     name.textContent = displayPlayerName(player);
     const points = document.createElement("td");
     points.className = "master-rank-points";
