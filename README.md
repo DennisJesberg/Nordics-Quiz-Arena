@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.63 – Schätzfragen-Sortierung bei gleicher Punktzahl
+# Nordic Quiz Arena V1.6.64 – Schätzfragen-Sortierung bei gleicher Punktzahl
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -149,3 +149,11 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Spieler geben ihre Auswahl mit dem ersten Klick verbindlich ab.
 - Bild wird während der 30 Sekunden in zufällig verteilten, für alle Clients deterministischen Bereichen scharf; der übrige Bereich bleibt weichgezeichnet.
 - Andere Fragetypen und ihre Zeitlimits bleiben unverändert.
+
+
+## V1.6.64 – Bilderquiz: Vier Antwortbuttons und sauberes Schlussbild
+- Bilderrätsel verwenden ausschließlich die vier hinterlegten Antwortmöglichkeiten; die Freitext-Eingabe wird nicht mehr als Fallback angezeigt.
+- Die erste Auswahl wird direkt verbindlich abgesendet (bestehendes Verhalten).
+- Am Ende der 30 Sekunden wird das Originalbild direkt und ohne Unschärfe- oder Masken-Compositing auf das Canvas gezeichnet. Dadurch bleiben keine punktuell unscharfen Restbereiche zurück.
+- Punktuelle, deterministische Schärfeverteilung und 30-Sekunden-Zeit bleiben erhalten.
+- Alle anderen Fragetypen und Zeitlimits bleiben unverändert.

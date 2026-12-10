@@ -375,9 +375,16 @@ function startPictureReveal(q) {
       if (pictureRevealQuestionId !== q.id || !pictureRevealCanvas) return;
       const remaining = q.status === "active" && q.endsAt ? Math.max(0, (q.endsAt-serverNow())/1000) : 0;
       const progress = q.status === "active" ? Math.max(0, Math.min(1, 1-remaining/30)) : 1;
-      ctx.clearRect(0,0,width,height); ctx.save(); ctx.filter = progress >= 1 ? "none" : "blur(24px)"; ctx.drawImage(image,0,0,width,height); ctx.restore();
+      ctx.clearRect(0,0,width,height);
+      // Final frame is drawn directly from the source image, without blur or mask.
+      if (progress >= 1 || remaining <= 0 || q.status !== "active") {
+        ctx.filter = "none";
+        ctx.drawImage(image,0,0,width,height);
+        pictureRevealFrame = null;
+        return;
+      }
+      ctx.save(); ctx.filter = "blur(24px)"; ctx.drawImage(image,0,0,width,height); ctx.restore();
       mctx.clearRect(0,0,width,height);
-      if (progress >= 1) { ctx.clearRect(0,0,width,height); ctx.drawImage(image,0,0,width,height); }
       spots.forEach(spot=>{ if (spot.at > progress) return; const g=mctx.createRadialGradient(spot.x,spot.y,spot.r*.12,spot.x,spot.y,spot.r); g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.72,"rgba(255,255,255,.96)"); g.addColorStop(1,"rgba(255,255,255,0)"); mctx.fillStyle=g; mctx.beginPath(); mctx.arc(spot.x,spot.y,spot.r,0,Math.PI*2); mctx.fill(); });
       const layer=document.createElement("canvas"); layer.width=width; layer.height=height; const lctx=layer.getContext("2d"); lctx.drawImage(sharp,0,0); lctx.globalCompositeOperation="destination-in"; lctx.drawImage(mask,0,0); ctx.drawImage(layer,0,0);
       if (q.status === "active" && progress < 1) pictureRevealFrame = requestAnimationFrame(draw); else pictureRevealFrame = null;
@@ -490,7 +497,7 @@ function renderCurrentQuestion(q) {
     }
   } else {
     mapWrap.classList.add("hidden");
-    const isTextEntry = q.type === "estimate" || (q.type === "picture" && !(q.options || []).length);
+    const isTextEntry = q.type === "estimate";
     if (isTextEntry) {
       input.classList.remove("hidden");
       input.type = q.type === "estimate" ? "number" : "text";
