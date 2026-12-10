@@ -90,7 +90,7 @@ function renderRanking(players) {
     place.className = "ranking-place";
     place.textContent = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : String(rank);
     const name = document.createElement("td");
-    name.className = "ranking-name";
+    name.className = `ranking-name${ownResultName(player.name) ? " own-player-name" : ""}`;
     name.textContent = displayPlayerName(player);
     const points = document.createElement("td");
     points.className = "ranking-points";
@@ -125,7 +125,7 @@ function renderMasterRanking(players) {
     place.className = "master-rank-place";
     place.textContent = rank === 1 ? "🥇 1" : rank === 2 ? "🥈 2" : rank === 3 ? "🥉 3" : String(rank);
     const name = document.createElement("td");
-    name.className = "master-rank-name";
+    name.className = `master-rank-name${ownResultName(player.name) ? " own-player-name" : ""}`;
     name.textContent = displayPlayerName(player);
     const points = document.createElement("td");
     points.className = "master-rank-points";
@@ -731,15 +731,23 @@ socket.on("room:update", room => {
 
 socket.on("quiz:round-announcement", data => showRoundAnnouncement(data));
 socket.on("quiz:plan-error", data => { if($("preparedQuizInfo")) $("preparedQuizInfo").textContent=data?.message||"Fehler im vorbereiteten Quizabend."; });
-function buildPlacementGroups(results) {
-  const sorted = [...(results || [])].sort((a, b) => Number(b.points || 0) - Number(a.points || 0) || String(a.playerName || "").localeCompare(String(b.playerName || ""), "de"));
+function buildPlacementGroups(results, questionType = null) {
+  const sorted = [...(results || [])].sort((a, b) => {
+    const byPoints = Number(b.points || 0) - Number(a.points || 0);
+    if (byPoints) return byPoints;
+    if (questionType === "map") return Number(a.distanceKmExact ?? a.distanceKm ?? Infinity) - Number(b.distanceKmExact ?? b.distanceKm ?? Infinity);
+    return String(a.playerName || "").localeCompare(String(b.playerName || ""), "de");
+  });
   const groups = [];
   let rank = 0;
   let previousPoints = null;
+  let previousDistance = null;
   sorted.forEach((item, index) => {
     const points = Number(item.points) || 0;
-    if (previousPoints === null || points !== previousPoints) rank = index + 1;
+    const distance = questionType === "map" ? Number(item.distanceKmExact ?? item.distanceKm ?? Infinity) : null;
+    if (previousPoints === null || points !== previousPoints || (questionType === "map" && distance !== previousDistance)) rank = index + 1;
     previousPoints = points;
+    previousDistance = distance;
     const entry = { ...item, rank };
     let group = groups.find(candidate => candidate.rank === rank);
     if (!group) { group = { rank, points, items: [] }; groups.push(group); }
@@ -768,7 +776,7 @@ function renderQuestionReveal(payload) {
   revealMapLastIndex = -1;
 
   // Platzierungen werden vor dem Start der Enthüllung vollständig berechnet.
-  const placementGroups = buildPlacementGroups(payload.results);
+  const placementGroups = buildPlacementGroups(payload.results, payload.questionType);
   const revealGroups = [...placementGroups].reverse(); // Letzter Platz zuerst, Sieger zuletzt.
   const groupForPlayer = new Map();
   placementGroups.forEach(group => group.items.forEach(item => groupForPlayer.set(item.playerId, group.rank)));
@@ -821,9 +829,12 @@ function renderQuestionReveal(payload) {
         row.className = "reveal-standing-row unrevealed-placement";
         row.textContent = `${group.rank}. Platz · noch nicht enthüllt`;
       } else {
-        row.className = `reveal-standing-row${group.items.length > 1 ? " tied-placement" : ""}${ownResultName(item.playerName) ? " own-player" : ""}`;
+        row.className = `reveal-standing-row${group.items.length > 1 ? " tied-placement" : ""}`;
+        const name = document.createElement("span");
+        name.className = `ranking-name${ownResultName(item.playerName) ? " own-player-name" : ""}`;
+        name.textContent = item.playerName;
         const detail = payload.questionType === "map" ? `${item.distanceKm ?? "–"} km` : `${item.deviationPercent == null ? "–" : item.deviationPercent + "%"} Abweichung`;
-        row.textContent = `${item.playerName} – ${group.rank}. Platz · ${detail} · ${item.points} P.`;
+        row.append(name, document.createTextNode(` – ${group.rank}. Platz · ${detail} · ${item.points} P.`));
       }
       standings.append(row);
     }));
@@ -867,8 +878,11 @@ function renderFinalResults(payload) {
     groups.forEach(group => group.items.forEach(item => {
       if (!visiblePlayerIds.has(item.playerId)) return;
       const row = document.createElement("div");
-      row.className = `reveal-standing-row${group.items.length > 1 ? " tied-placement" : ""}${ownResultName(item.playerName) ? " own-player" : ""}`;
-      row.textContent = `${item.playerName} – ${group.rank}. Platz · ${item.points} Punkte`;
+      row.className = `reveal-standing-row${group.items.length > 1 ? " tied-placement" : ""}`;
+      const name = document.createElement("span");
+      name.className = `ranking-name${ownResultName(item.playerName) ? " own-player-name" : ""}`;
+      name.textContent = item.playerName;
+      row.append(name, document.createTextNode(` – ${group.rank}. Platz · ${item.points} Punkte`));
       standings.append(row);
     }));
     if (finished) { clearInterval(revealInterval); revealInterval = null; }

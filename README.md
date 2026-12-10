@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.58 – Neutrale Spielerkarte ohne Ortsnamen
+# Nordic Quiz Arena V1.6.59 – Eigene Spielernamenmarkierung und präzise Städtewertung
 
 ## Grundlage
 V1.6.44 bleibt die technische Ausgangsbasis. Die synchronisierte Rundenankündigung wurde nicht verändert.
@@ -114,3 +114,10 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Ergebnistabelle bei Städte- und Schätzfragen dauerhaft nach Platzierung sortiert: Platz 1 oben, letzter Platz unten.
 - Noch nicht enthüllte Plätze bleiben als neutrale Platzhalter sichtbar; die Enthüllung läuft weiterhin vom letzten zum ersten Platz.
 - Gleichplatzierte Spieler werden gemeinsam enthüllt und zusammenhängend angezeigt.
+
+
+## V1.6.59 – Eigener Spieler und Städtewertung
+- In Live-Rangliste, Master-Rangliste und Ergebnislisten wird ausschließlich der eigene Spielername mit einem goldenen Rahmen markiert. Andere Spielernamen erhalten keinen Rahmen.
+- Bei Städteraten entscheidet bei gleicher Punktzahl die exakte Entfernung zum Zielort über die Reihenfolge; geringere Entfernung bedeutet bessere Platzierung. Die angezeigte Entfernung bleibt auf eine Nachkommastelle gerundet.
+- Gleichstand bei Städteraten besteht nur bei gleicher Punktzahl und gleicher exakter Entfernung.
+- Schätzfragen und normale Quizfragen behalten ihre bisherige Punkte-/Gleichstandslogik.

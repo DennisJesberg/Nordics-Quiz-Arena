@@ -105,14 +105,16 @@ function buildQuestionReveal(room, question) {
     const points = answered ? Number(player.lastQuestionPoints) || 0 : 0;
     let distanceKmValue = null, deviationPercent = null;
     if (question.type === "map" && answered && submitted && Number.isFinite(Number(submitted.lat)) && Number.isFinite(Number(submitted.lng))) {
-      distanceKmValue = Math.round(distanceKm(Number(submitted.lat), Number(submitted.lng), Number(question.targetLat), Number(question.targetLng)) * 10) / 10;
+      const exactDistance = distanceKm(Number(submitted.lat), Number(submitted.lng), Number(question.targetLat), Number(question.targetLng));
+      distanceKmValue = Math.round(exactDistance * 10) / 10;
+      var distanceKmExact = exactDistance;
     }
     if (question.type === "estimate" && answered) {
       const guess = Number(String(submitted).replace(",", "."));
       const target = Number(String(question.answer).replace(",", "."));
       if (Number.isFinite(guess) && Number.isFinite(target)) deviationPercent = target === 0 ? (guess === 0 ? 0 : null) : Math.round(Math.abs(guess-target) / Math.abs(target) * 1000) / 10;
     }
-    return { playerId:id, playerName:player.name, answered, answer:submitted, points, distanceKm:distanceKmValue, deviationPercent };
+    return { playerId:id, playerName:player.name, answered, answer:submitted, points, distanceKm:distanceKmValue, ...(question.type === "map" ? { distanceKmExact: Number.isFinite(distanceKmExact) ? distanceKmExact : null } : {}), deviationPercent };
   }).sort((a,b) => a.points-b.points || a.playerName.localeCompare(b.playerName, "de"));
   return {
     questionType: question.type,
