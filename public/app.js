@@ -1029,6 +1029,7 @@ document.querySelectorAll(".nav-item").forEach(button => {
     $("citiesView").classList.toggle("hidden", view !== "cities");
     $("roundsView").classList.toggle("hidden", view !== "rounds");
     $("backupView").classList.toggle("hidden", view !== "backup");
+    $("exportView")?.classList.toggle("hidden", view !== "export");
     $("statsView").classList.toggle("hidden", view !== "stats");
     if (view === "dashboard") {
       $("masterDashboard").classList.remove("hidden");
@@ -1065,6 +1066,12 @@ document.querySelectorAll(".nav-item").forEach(button => {
     if (view === "backup") {
       $("navNotice").classList.add("hidden");
       refreshDriveStatus();
+      return;
+    }
+    if (view === "export") {
+      $("navNotice").classList.add("hidden");
+      $("exportView")?.classList.remove("hidden");
+      loadStatsExportData();
       return;
     }
     if (view === "cities") {
@@ -1319,6 +1326,49 @@ async function loadQuizHistory() {
     const playerMessage=$("playerOverviewMessage");if(playerMessage){playerMessage.textContent=error.message;playerMessage.className="message question-message-error";}
   }
 }
+async function loadStatsExportData() {
+  const message = $("statsExportMessage");
+  if (message) { message.textContent = "Statistikdaten werden geladen …"; message.className = "message"; }
+  await loadQuizHistory();
+  const select = $("statsExportPlayer");
+  if (select) {
+    const previous = select.value;
+    select.innerHTML = '<option value="*">Alle Spieler – Gesamtbericht</option>';
+    [...playerOverviewEntries].sort((a,b)=>a.name.localeCompare(b.name,"de")).forEach(player => {
+      const option = document.createElement("option"); option.value = player.key; option.textContent = player.name; select.append(option);
+    });
+    if ([...select.options].some(o=>o.value===previous)) select.value = previous;
+  }
+  if (message && !message.textContent.includes("Google Drive konnte")) {
+    message.textContent = playerOverviewEntries.length ? `${playerOverviewEntries.length} Spielerprofile bereit für den PDF-Export.` : "Noch keine Spielerstatistiken vorhanden.";
+    message.className = "message";
+  }
+}
+function escapeReportHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function createStatsPdfReport() {
+  const chosen = $("statsExportPlayer")?.value || "*";
+  const players = chosen === "*" ? [...playerOverviewEntries].sort((a,b)=>b.points-a.points) : playerOverviewEntries.filter(p=>p.key===chosen);
+  const message = $("statsExportMessage");
+  if (!players.length) { if(message){message.textContent="Keine Statistikdaten zum Exportieren vorhanden.";message.className="message question-message-error";} return; }
+  const generated = new Date().toLocaleString("de-DE");
+  const playerSections = players.map(player => {
+    const categories = Object.entries(player.categories || {}).sort((a,b)=>b[1].points-a[1].points);
+    const eventRows = (player.events || []).map(e=>`<tr><td>${escapeReportHtml(e.name)}</td><td>${e.date ? escapeReportHtml(new Date(e.date).toLocaleDateString("de-DE")) : "–"}</td><td>${e.points}</td><td>${e.placement ?? "–"}</td></tr>`).join("");
+    const categoryRows = categories.map(([name,data])=>`<tr><td>${escapeReportHtml(name)}</td><td>${data.points}</td><td>${data.questions}</td></tr>`).join("");
+    return `<section class="player-report"><h2>${escapeReportHtml(player.name)}</h2><div class="metrics"><div><b>${player.points}</b><span>Gesamtpunkte</span></div><div><b>${player.games}</b><span>Quizabende</span></div><div><b>${player.wins}</b><span>1. Plätze</span></div><div><b>${player.podiums}</b><span>Podiumsplätze</span></div><div><b>${player.accuracy}%</b><span>Trefferquote</span></div><div><b>${player.averagePoints}</b><span>Ø Punkte / Abend</span></div><div><b>${player.correct}</b><span>Richtige Antworten</span></div><div><b>${player.incorrect}</b><span>Falsche Antworten</span></div><div><b>${player.unanswered}</b><span>Ohne Antwort</span></div><div><b>${player.averageResponseMs===null?"–":(player.averageResponseMs/1000).toFixed(1).replace(".",",")+" s"}</b><span>Ø Antwortzeit</span></div></div><h3>Punkte nach Kategorien</h3><table><thead><tr><th>Kategorie</th><th>Punkte</th><th>Fragen</th></tr></thead><tbody>${categoryRows || '<tr><td colspan="3">Keine Kategorieauswertung vorhanden</td></tr>'}</tbody></table><h3>Quizabend-Verlauf</h3><table><thead><tr><th>Quizabend</th><th>Datum</th><th>Punkte</th><th>Platz</th></tr></thead><tbody>${eventRows || '<tr><td colspan="4">Keine Quizabend-Daten vorhanden</td></tr>'}</tbody></table></section>`;
+  }).join("");
+  const win = window.open("", "_blank");
+  if (!win) { if(message){message.textContent="Der Bericht konnte nicht geöffnet werden. Bitte Pop-ups für diese Seite erlauben.";message.className="message question-message-error";} return; }
+  win.document.open();
+  win.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Nordic Quiz Arena – Spielerstatistik</title><style>body{font:14px Arial,sans-serif;color:#20242a;margin:28px}h1{font-size:26px;margin-bottom:4px}h2{font-size:21px;border-bottom:2px solid #aeb8c2;padding-bottom:7px;margin-top:26px}h3{font-size:15px;margin:20px 0 8px}.sub{color:#626b75;margin-bottom:24px}.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}.metrics div{border:1px solid #ccd2d8;border-radius:6px;padding:10px}.metrics b,.metrics span{display:block}.metrics b{font-size:19px}.metrics span{font-size:11px;color:#58616b;margin-top:4px}table{width:100%;border-collapse:collapse;margin-bottom:18px}th,td{text-align:left;border-bottom:1px solid #d8dde2;padding:7px}th{background:#edf0f3}.player-report{break-inside:avoid-page;margin-bottom:28px}@media print{body{margin:14mm}.player-report{break-inside:auto}.metrics div{break-inside:avoid}}</style></head><body><h1>Nordic Quiz Arena</h1><div class="sub">Spielerstatistik · Erstellt am ${escapeReportHtml(generated)} · ${players.length===1?"Einzelprofil":"Gesamtbericht"}</div>${playerSections}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),250));</script></body></html>`);
+  win.document.close();
+  if(message){message.textContent="Bericht wurde geöffnet. Im Druckdialog kannst du „Als PDF speichern“ auswählen.";message.className="message question-message-success";}
+}
+$("refreshStatsExport")?.addEventListener("click",loadStatsExportData);
+$("createStatsPdf")?.addEventListener("click",createStatsPdfReport);
+
 if ($("refreshQuizHistory")) $("refreshQuizHistory").addEventListener("click", loadQuizHistory);
 if ($("refreshPlayerOverview")) $("refreshPlayerOverview").addEventListener("click", loadQuizHistory);
 if ($("playerOverviewSearch")) $("playerOverviewSearch").addEventListener("input", renderPlayerOverview);

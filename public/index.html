@@ -275,6 +275,18 @@
           </section>
         </section>
 
+        <section id="exportView" class="questions-view hidden">
+          <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>PDF & Export</h2><p>Spielerstatistiken und Quizabend-Ergebnisse als druckfertigen Bericht ausgeben.</p></div></div>
+          <section class="question-panel">
+            <h3>Spielerstatistik exportieren</h3>
+            <p class="form-help">Die Daten stammen aus der gespeicherten Quizabend-Historie. Über den Druckdialog kannst du „Als PDF speichern“ auswählen.</p>
+            <label for="statsExportPlayer">Spieler auswählen</label>
+            <select id="statsExportPlayer"><option value="*">Alle Spieler – Gesamtbericht</option></select>
+            <div class="backup-actions"><button id="refreshStatsExport" class="secondary" type="button">↻ Daten aktualisieren</button><button id="createStatsPdf" class="primary" type="button">▤ PDF-Bericht erstellen</button></div>
+            <p id="statsExportMessage" class="message" aria-live="polite">Statistikdaten werden geladen …</p>
+          </section>
+        </section>
+
         <section id="backupView" class="backup-view hidden">
           <div class="questions-heading"><div><div class="eyebrow">MASTERBEREICH</div><h2>Datensicherung</h2><p>Deine Fragenbibliothek zentral in deinem Google Drive sichern und bei Bedarf wiederherstellen.</p></div></div>
           <section class="question-panel drive-panel">

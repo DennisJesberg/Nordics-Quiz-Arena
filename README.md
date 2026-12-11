@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.66 – Punktuelle Bildaufdeckung
+# Nordic Quiz Arena V1.6.67 – Spielerstatistik PDF-Export
 
 ## Änderungen
 - Bilderrätsel decken das Bild in kleinen, lokal scharfen Bildfeldern auf.
@@ -170,3 +170,10 @@ Die aktualisierte `google-drive/Code.gs` muss in das bestehende Apps-Script-Proj
 - Am Ende der 30 Sekunden wird das Originalbild direkt und ohne Unschärfe- oder Masken-Compositing auf das Canvas gezeichnet. Dadurch bleiben keine punktuell unscharfen Restbereiche zurück.
 - Punktuelle, deterministische Schärfeverteilung und 30-Sekunden-Zeit bleiben erhalten.
 - Alle anderen Fragetypen und Zeitlimits bleiben unverändert.
+
+
+## V1.6.67
+- Neuer Bereich „PDF & Export“ im Mastermenü.
+- Spielerstatistik als Gesamtbericht oder einzelnes Spielerprofil druckfertig aufbereiten.
+- Enthält Gesamtpunkte, Quizabende, Platzierungen, Trefferquote, Antwortzahlen, durchschnittliche Antwortzeit, Kategorieauswertung und Quizabend-Verlauf.
+- PDF-Erstellung erfolgt über den Browser-Druckdialog („Als PDF speichern“); keine zusätzlichen Server- oder Google-Drive-Einstellungen erforderlich.
