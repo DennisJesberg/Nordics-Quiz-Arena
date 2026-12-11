@@ -369,26 +369,44 @@ function startPictureReveal(q) {
     const layer = document.createElement("canvas"); layer.width = width; layer.height = height;
     const lctx = layer.getContext("2d");
 
-    // Feste, aus der Frage-ID abgeleitete Reihenfolge: alle Spieler sehen dieselben Bildpunkte.
+    // Organische, überlappende Bildflecken statt eines sichtbaren Kachelrasters.
+    // Der Seed basiert auf der Frage-ID, damit alle Spieler dieselbe Aufdeckfolge sehen.
     let seed = [...String(q.id)].reduce((a,c)=>((a*31)+c.charCodeAt(0))>>>0, 2166136261);
     const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const columns = 24, rows = 16;
+    const minSide = Math.min(width, height);
     const patches = [];
-    for (let row=0; row<rows; row++) for (let col=0; col<columns; col++) {
-      const cellW = width/columns, cellH = height/rows;
-      const insetX = Math.max(1, cellW*.055), insetY = Math.max(1, cellH*.055);
-      patches.push({x:col*cellW+insetX, y:row*cellH+insetY, w:Math.max(1,cellW-2*insetX), h:Math.max(1,cellH-2*insetY), order:rand()});
+    for (let i=0; i<720; i++) {
+      const cx = rand()*width, cy = rand()*height;
+      const rx = minSide*(.022 + rand()*.021);
+      const ry = rx*(.72 + rand()*.62);
+      const rotation = rand()*Math.PI*2;
+      const wobble = Array.from({length:11},()=>.78+rand()*.42);
+      patches.push({cx,cy,rx,ry,rotation,wobble,order:rand()});
     }
     patches.sort((a,b)=>a.order-b.order);
-
+    const paintPatch = patch => {
+      const points = patch.wobble.map((factor,i)=>{
+        const angle=(i/patch.wobble.length)*Math.PI*2;
+        const x=Math.cos(angle)*patch.rx*factor, y=Math.sin(angle)*patch.ry*factor;
+        return {x:patch.cx+x*Math.cos(patch.rotation)-y*Math.sin(patch.rotation), y:patch.cy+x*Math.sin(patch.rotation)+y*Math.cos(patch.rotation)};
+      });
+      mctx.beginPath();
+      for(let i=0;i<points.length;i++){
+        const a=points[i], b=points[(i+1)%points.length];
+        const midX=(a.x+b.x)/2, midY=(a.y+b.y)/2;
+        if(i===0)mctx.moveTo(midX,midY);
+        mctx.quadraticCurveTo(a.x,a.y,midX,midY);
+      }
+      mctx.closePath(); mctx.fill();
+    };
     const revealForRemaining = remaining => {
       if (remaining <= 0) return 1;
       if (remaining <= 1) return .985;
-      if (remaining <= 2) return .92;
-      if (remaining <= 3) return .84;
-      if (remaining <= 10) return .45 + ((10-remaining)/7)*.39;
-      if (remaining <= 20) return .15 + ((20-remaining)/9)*.30;
-      return .03 + ((30-Math.min(30,remaining))/9)*.12;
+      if (remaining <= 2) return .86;
+      if (remaining <= 3) return .76;
+      if (remaining <= 10) return .42 + ((10-remaining)/7)*.34;
+      if (remaining <= 20) return .12 + ((20-remaining)/9)*.30;
+      return .02 + ((30-Math.min(30,remaining))/9)*.10;
     };
     const draw = () => {
       if (pictureRevealQuestionId !== q.id || !pictureRevealCanvas) return;
@@ -404,15 +422,9 @@ function startPictureReveal(q) {
       }
       ctx.save(); ctx.filter = "blur(24px)"; ctx.drawImage(image,0,0,width,height); ctx.restore();
       mctx.clearRect(0,0,width,height);
+      mctx.fillStyle="#fff";
       const visibleCount = Math.min(patches.length, Math.floor(progress*patches.length));
-      for (let i=0; i<visibleCount; i++) {
-        const patch=patches[i];
-        mctx.fillStyle="#fff";
-        mctx.beginPath();
-        const radius=Math.min(5,patch.w*.12,patch.h*.12);
-        mctx.roundRect(patch.x,patch.y,patch.w,patch.h,radius);
-        mctx.fill();
-      }
+      for (let i=0; i<visibleCount; i++) paintPatch(patches[i]);
       lctx.clearRect(0,0,width,height);
       lctx.drawImage(sharp,0,0);
       lctx.globalCompositeOperation="destination-in";

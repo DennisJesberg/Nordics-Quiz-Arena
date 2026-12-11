@@ -1,4 +1,4 @@
-# Nordic Quiz Arena V1.6.65 – Punktuelle Bildaufdeckung
+# Nordic Quiz Arena V1.6.66 – Punktuelle Bildaufdeckung
 
 ## Änderungen
 - Bilderrätsel decken das Bild in kleinen, lokal scharfen Bildfeldern auf.

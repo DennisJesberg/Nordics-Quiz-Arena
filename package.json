@@ -1,6 +1,6 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.65",
+  "version": "1.6.66",
   "private": true,
   "description": "Nordic Quiz Arena – Bilderquiz mit vier Antwortbuttons und punktueller synchronisierter Bildaufdeckung",
   "main": "server.js",
