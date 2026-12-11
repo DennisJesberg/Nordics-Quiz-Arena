@@ -1,3 +1,16 @@
+# Nordic Quiz Arena V1.6.65 – Punktuelle Bildaufdeckung
+
+## Änderungen
+- Bilderrätsel decken das Bild in kleinen, lokal scharfen Bildfeldern auf.
+- Die Feldreihenfolge wird aus der Frage-ID abgeleitet und ist dadurch für alle Spieler identisch.
+- Die Aufdeckrate steigt zum Ende deutlich an: mindestens rund 60 % der Bildfläche sind bei 2 Sekunden sichtbar, bei 1 Sekunde nahezu das gesamte Bild und bei 0 Sekunden das unveränderte Original vollständig scharf.
+- Die vier Antwortbuttons und ihre Anordnung bleiben unverändert.
+- Die übrigen Quiztypen, Wertungen und Google-Drive-Speicherwege wurden nicht geändert.
+
+## Prüfung
+- JavaScript-Syntaxprüfung und ZIP-Integritätsprüfung durchgeführt.
+- Die Synchronität folgt aus der deterministischen Reihenfolge pro Frage-ID; ein Live-Test mit mehreren Render-Spielern wurde nicht durchgeführt.
+
 # Nordic Quiz Arena V1.6.64 – Schätzfragen-Sortierung bei gleicher Punktzahl
 
 ## Grundlage

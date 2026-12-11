@@ -357,26 +357,45 @@ function startPictureReveal(q) {
   pictureRevealCanvas = canvas; pictureRevealImage = image; pictureRevealQuestionId = q.id;
   image.onload = () => {
     if (pictureRevealQuestionId !== q.id) return;
-    const maxWidth = 1200, scale = Math.min(1, maxWidth / image.naturalWidth);
+    const maxWidth = 1600, scale = Math.min(1, maxWidth / image.naturalWidth);
     const width = Math.max(1, Math.round(image.naturalWidth * scale));
     const height = Math.max(1, Math.round(image.naturalHeight * scale));
     canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext("2d");
     const sharp = document.createElement("canvas"); sharp.width = width; sharp.height = height;
-    sharp.getContext("2d").drawImage(image, 0, 0, width, height);
+    const sharpCtx = sharp.getContext("2d"); sharpCtx.drawImage(image, 0, 0, width, height);
     const mask = document.createElement("canvas"); mask.width = width; mask.height = height;
     const mctx = mask.getContext("2d");
-    // Deterministic point distribution: every client reveals the same image regions in the same order.
+    const layer = document.createElement("canvas"); layer.width = width; layer.height = height;
+    const lctx = layer.getContext("2d");
+
+    // Feste, aus der Frage-ID abgeleitete Reihenfolge: alle Spieler sehen dieselben Bildpunkte.
     let seed = [...String(q.id)].reduce((a,c)=>((a*31)+c.charCodeAt(0))>>>0, 2166136261);
     const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const minSide = Math.min(width, height);
-    const spots = Array.from({length:110}, (_,i)=>({x:rand()*width,y:rand()*height,r:minSide*(.022+rand()*.026),at:i/110}));
+    const columns = 24, rows = 16;
+    const patches = [];
+    for (let row=0; row<rows; row++) for (let col=0; col<columns; col++) {
+      const cellW = width/columns, cellH = height/rows;
+      const insetX = Math.max(1, cellW*.055), insetY = Math.max(1, cellH*.055);
+      patches.push({x:col*cellW+insetX, y:row*cellH+insetY, w:Math.max(1,cellW-2*insetX), h:Math.max(1,cellH-2*insetY), order:rand()});
+    }
+    patches.sort((a,b)=>a.order-b.order);
+
+    const revealForRemaining = remaining => {
+      if (remaining <= 0) return 1;
+      if (remaining <= 1) return .985;
+      if (remaining <= 2) return .92;
+      if (remaining <= 3) return .84;
+      if (remaining <= 10) return .45 + ((10-remaining)/7)*.39;
+      if (remaining <= 20) return .15 + ((20-remaining)/9)*.30;
+      return .03 + ((30-Math.min(30,remaining))/9)*.12;
+    };
     const draw = () => {
       if (pictureRevealQuestionId !== q.id || !pictureRevealCanvas) return;
       const remaining = q.status === "active" && q.endsAt ? Math.max(0, (q.endsAt-serverNow())/1000) : 0;
-      const progress = q.status === "active" ? Math.max(0, Math.min(1, 1-remaining/30)) : 1;
+      const progress = q.status === "active" ? revealForRemaining(remaining) : 1;
       ctx.clearRect(0,0,width,height);
-      // Final frame is drawn directly from the source image, without blur or mask.
+      // Bei Ablauf wird das Original direkt und ohne Filter gezeichnet.
       if (progress >= 1 || remaining <= 0 || q.status !== "active") {
         ctx.filter = "none";
         ctx.drawImage(image,0,0,width,height);
@@ -385,8 +404,21 @@ function startPictureReveal(q) {
       }
       ctx.save(); ctx.filter = "blur(24px)"; ctx.drawImage(image,0,0,width,height); ctx.restore();
       mctx.clearRect(0,0,width,height);
-      spots.forEach(spot=>{ if (spot.at > progress) return; const g=mctx.createRadialGradient(spot.x,spot.y,spot.r*.12,spot.x,spot.y,spot.r); g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.72,"rgba(255,255,255,.96)"); g.addColorStop(1,"rgba(255,255,255,0)"); mctx.fillStyle=g; mctx.beginPath(); mctx.arc(spot.x,spot.y,spot.r,0,Math.PI*2); mctx.fill(); });
-      const layer=document.createElement("canvas"); layer.width=width; layer.height=height; const lctx=layer.getContext("2d"); lctx.drawImage(sharp,0,0); lctx.globalCompositeOperation="destination-in"; lctx.drawImage(mask,0,0); ctx.drawImage(layer,0,0);
+      const visibleCount = Math.min(patches.length, Math.floor(progress*patches.length));
+      for (let i=0; i<visibleCount; i++) {
+        const patch=patches[i];
+        mctx.fillStyle="#fff";
+        mctx.beginPath();
+        const radius=Math.min(5,patch.w*.12,patch.h*.12);
+        mctx.roundRect(patch.x,patch.y,patch.w,patch.h,radius);
+        mctx.fill();
+      }
+      lctx.clearRect(0,0,width,height);
+      lctx.drawImage(sharp,0,0);
+      lctx.globalCompositeOperation="destination-in";
+      lctx.drawImage(mask,0,0);
+      lctx.globalCompositeOperation="source-over";
+      ctx.drawImage(layer,0,0);
       if (q.status === "active" && progress < 1) pictureRevealFrame = requestAnimationFrame(draw); else pictureRevealFrame = null;
     };
     draw();
