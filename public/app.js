@@ -1439,7 +1439,12 @@ function renderMapTargetCities(selectedId = "") {
   matches.forEach(item => {
     const option = document.createElement("option");
     option.value = item.id;
-    option.textContent = item.name;
+    const hasQuestion = (questionStore.questions || []).some(q =>
+      q.type === "map" && String(q.targetLocationId) === String(item.id)
+    );
+    // Mark cities that already have a saved map question directly in the picker.
+    option.textContent = `${hasQuestion ? "✓ " : ""}${item.name}${hasQuestion ? " (Frage vorhanden)" : ""}`;
+    if (hasQuestion) option.title = "Für diese Stadt ist bereits eine Frage gespeichert.";
     city.append(option);
   });
   city.disabled = matches.length === 0;
@@ -1565,7 +1570,7 @@ function renderQuestionStore() {
 async function loadQuestionStore(){try{questionStore=await questionApi("/api/master/questions");await loadQuestionTargetLocations();renderQuestionStore();if(typeof renderCityList==="function" && cityLocations.length)renderCityList();syncQuestionTypeFields();}catch(e){setQuestionMessage(e.message,"error");}}
 function resetQuestionForm(){selectedQuestionImageData="";$("questionPicturePreview").classList.add("hidden");$("pictureUploadInfo").textContent="Das Bild wird zusammen mit der Frage in der Google-Drive-Fragenbibliothek gespeichert.";$("questionForm").reset();$("editingQuestionId").value="";$("questionFormTitle").textContent="Neue Frage anlegen";renderMapTargetCities();syncQuestionTypeFields();setQuestionMessage("");}
 async function editQuestion(q){$("editingQuestionId").value=q.id;$("questionText").value=q.text;$("questionType").value=q.type;$("questionCategory").value=q.category;$("questionOptions").value=(q.options||[]).join("\n");$("questionAnswer").value=q.answer||"";syncQuestionTypeFields();if(q.type==="picture"&&q.imageData){$("questionPicturePreview").src=q.imageData;$("questionPicturePreview").classList.remove("hidden");$("pictureUploadInfo").textContent="Gespeichertes Bild vorhanden. Du kannst es ersetzen.";}if(q.type==="map"){await loadQuestionTargetLocations();$("mapTargetState").value=q.targetState||"";renderMapTargetCities(q.targetLocationId||"");}$("questionFormTitle").textContent="Frage bearbeiten";$("questionForm").scrollIntoView({behavior:"smooth",block:"start"});}
-async function deleteQuestion(q){if(!confirm(`Frage wirklich löschen?\n\n${q.text}`))return;try{questionStore=await questionApi(`/api/master/questions/${encodeURIComponent(q.id)}`,{method:"DELETE"});renderQuestionStore();if(typeof renderCityList==="function" && cityLocations.length)renderCityList();}catch(e){alert(e.message);}}
+async function deleteQuestion(q){if(!confirm(`Frage wirklich löschen?\n\n${q.text}`))return;try{questionStore=await questionApi(`/api/master/questions/${encodeURIComponent(q.id)}`,{method:"DELETE"});renderQuestionStore();renderMapTargetCities();if(typeof renderCityList==="function" && cityLocations.length)renderCityList();}catch(e){alert(e.message);}}
 $("newQuestion").onclick=resetQuestionForm;$("cancelQuestionEdit").onclick=resetQuestionForm;
 $("questionSearch").oninput=renderQuestionStore;$("questionCategoryFilter").onchange=renderQuestionStore;
 $("questionType").onchange=()=>{syncQuestionTypeFields();if($("questionType").value==="map")loadQuestionTargetLocations();};
