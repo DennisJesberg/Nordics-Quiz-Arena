@@ -451,6 +451,7 @@ function renderCurrentQuestion(q) {
   playerMapAnswered = false;
   $("playerQuestionCategory").textContent = `${q.category || "Allgemein"} · ${({multiple_choice:"Multiple Choice",picture:"Bilderrätsel",map:"Städte auf Karte markieren",estimate:"Schätzfrage",true_false:"Richtig oder falsch"})[q.type] || "Quizfrage"}`;
   $("playerQuestionText").textContent = q.text;
+  $("playerPracticeNotice")?.classList.toggle("hidden", !q.isPractice);
   const options = $("playerQuestionOptions");
   options.innerHTML = "";
   const controls = $("playerAnswerControls");
@@ -850,12 +851,18 @@ function buildPlacementGroups(results, questionType = null) {
   let rank = 0;
   let previousPoints = null;
   let previousDistance = null;
+  let previousDeviation = null;
   sorted.forEach((item, index) => {
     const points = Number(item.points) || 0;
     const distance = questionType === "map" ? Number(item.distanceKmExact ?? item.distanceKm ?? Infinity) : null;
-    if (previousPoints === null || points !== previousPoints || (questionType === "map" && distance !== previousDistance)) rank = index + 1;
+    const deviation = questionType === "estimate" ? Number(item.deviationPercent ?? Infinity) : null;
+    const tieBreakChanged = questionType === "map"
+      ? distance !== previousDistance
+      : questionType === "estimate" && deviation !== previousDeviation;
+    if (previousPoints === null || points !== previousPoints || tieBreakChanged) rank = index + 1;
     previousPoints = points;
     previousDistance = distance;
+    previousDeviation = deviation;
     const entry = { ...item, rank };
     let group = groups.find(candidate => candidate.rank === rank);
     if (!group) { group = { rank, points, items: [] }; groups.push(group); }
@@ -1814,6 +1821,7 @@ function renderQuizPlanSelect(){
   const select=$("quizPlanSelect");select.innerHTML='<option value="">Quizabend auswählen …</option>';
   quizPlans.forEach(plan=>{const o=document.createElement("option");o.value=plan.id;o.textContent=plan.name;select.append(o);});
   select.value=activeQuizPlanId;
+  $("shuffleQuizAnswers").checked=Boolean(activeQuizPlan()?.shuffleAnswers);
 }
 // Den Namen sofort im aktiven Datensatz halten, nicht erst beim Speichern.
 $("quizPlanName").addEventListener("input",()=>{
@@ -1866,12 +1874,14 @@ function renderQuizRounds(){
     round.questionIds.forEach((id,qIndex)=>{
       const q=quizQuestions.find(x=>x.id===id);if(!q)return;
       const row=document.createElement("div");row.className="quiz-round-question";
-      const text=document.createElement("span");text.textContent=`${qIndex+1}. ${q.text}`;
+      const isPractice=round.practiceQuestionId===id;
+      const text=document.createElement("span");text.textContent=`${qIndex+1}. ${q.text}${isPractice?"  ·  ÜBUNGSFRAGE":""}`;
       const actions=document.createElement("div");actions.className="question-item-actions";
-      const qUp=document.createElement("button");qUp.textContent="↑";qUp.disabled=qIndex===0;qUp.onclick=()=>{[round.questionIds[qIndex-1],round.questionIds[qIndex]]=[round.questionIds[qIndex],round.questionIds[qIndex-1]];renderQuizRounds();};
-      const qDown=document.createElement("button");qDown.textContent="↓";qDown.disabled=qIndex===round.questionIds.length-1;qDown.onclick=()=>{[round.questionIds[qIndex+1],round.questionIds[qIndex]]=[round.questionIds[qIndex],round.questionIds[qIndex+1]];renderQuizRounds();};
-      const del=document.createElement("button");del.textContent="Entfernen";del.className="delete-question";del.onclick=()=>{round.questionIds=round.questionIds.filter(x=>x!==id);renderQuizRounds();};
-      actions.append(qUp,qDown,del);row.append(text,actions);card.append(row);
+      const qUp=document.createElement("button");qUp.textContent="↑";qUp.disabled=qIndex===0||(qIndex===1&&round.practiceQuestionId===round.questionIds[0]);qUp.onclick=()=>{[round.questionIds[qIndex-1],round.questionIds[qIndex]]=[round.questionIds[qIndex],round.questionIds[qIndex-1]];renderQuizRounds();};
+      const qDown=document.createElement("button");qDown.textContent="↓";qDown.disabled=qIndex===round.questionIds.length-1||isPractice;qDown.onclick=()=>{[round.questionIds[qIndex+1],round.questionIds[qIndex]]=[round.questionIds[qIndex],round.questionIds[qIndex+1]];renderQuizRounds();};
+      const practice=document.createElement("button");practice.textContent=isPractice?"Übungsfrage ✓":"Als Übungsfrage";practice.className=isPractice?"secondary":"";practice.onclick=()=>{round.practiceQuestionId=isPractice?"":id;if(!isPractice){round.questionIds=[id,...round.questionIds.filter(x=>x!==id)];}renderQuizRounds();};
+      const del=document.createElement("button");del.textContent="Entfernen";del.className="delete-question";del.onclick=()=>{round.questionIds=round.questionIds.filter(x=>x!==id);if(round.practiceQuestionId===id)round.practiceQuestionId="";renderQuizRounds();};
+      actions.append(practice,qUp,qDown,del);row.append(text,actions);card.append(row);
     });
     list.append(card);
   });
@@ -1882,19 +1892,20 @@ async function loadQuizPlans(){
     const data=await questionApi("/api/master/quiz-plans");
     quizPlans=data.quizPlans||[];quizQuestions=data.questions||[];
     activeQuizPlanId=quizPlans[0]?.id||"";activeQuizRoundId=activeQuizPlan()?.rounds[0]?.id||"";
-    $("quizPlanName").value=activeQuizPlan()?.name||"";
+    $("quizPlanName").value=activeQuizPlan()?.name||"";$("shuffleQuizAnswers").checked=Boolean(activeQuizPlan()?.shuffleAnswers);
     renderQuizPlanSelect();renderQuizRounds();quizPlanMessage("");
   }catch(e){quizPlanMessage(e.message,"error");}
 }
 $("newQuizPlan").onclick=()=>{
-  const plan={id:crypto.randomUUID(),name:"Neuer Quizabend",rounds:[]};
+  const plan={id:crypto.randomUUID(),name:"Neuer Quizabend",shuffleAnswers:false,rounds:[]};
   quizPlans.push(plan);activeQuizPlanId=plan.id;activeQuizRoundId="";
   $("quizPlanName").value=plan.name;renderQuizPlanSelect();renderQuizRounds();$("quizPlanName").focus();$("quizPlanName").select();
 };
-$("quizPlanSelect").onchange=()=>{activeQuizPlanId=$("quizPlanSelect").value;activeQuizRoundId=activeQuizPlan()?.rounds[0]?.id||"";$("quizPlanName").value=activeQuizPlan()?.name||"";renderQuizRounds();};
+$("quizPlanSelect").onchange=()=>{activeQuizPlanId=$("quizPlanSelect").value;activeQuizRoundId=activeQuizPlan()?.rounds[0]?.id||"";$("quizPlanName").value=activeQuizPlan()?.name||"";$("shuffleQuizAnswers").checked=Boolean(activeQuizPlan()?.shuffleAnswers);renderQuizRounds();};
+$("shuffleQuizAnswers").onchange=()=>{const plan=activeQuizPlan();if(plan)plan.shuffleAnswers=$("shuffleQuizAnswers").checked;};
 $("saveQuizPlan").onclick=async()=>{
   const plan=activeQuizPlan();if(!plan){quizPlanMessage("Bitte zuerst einen Quizabend erstellen.","error");return;}
-  plan.name=$("quizPlanName").value.trim();
+  plan.name=$("quizPlanName").value.trim();plan.shuffleAnswers=$("shuffleQuizAnswers").checked;
   if(!plan.name){quizPlanMessage("Bitte einen Namen für den Quizabend eingeben.","error");$("quizPlanName").focus();return;}
   const keepId=activeQuizPlanId;
   try{
@@ -1916,7 +1927,7 @@ $("addQuizRound").onclick=()=>{
   const plan=activeQuizPlan(),name=$("newRoundName").value.trim();
   if(!plan){quizPlanMessage("Bitte zuerst einen Quizabend erstellen.","error");return;}
   if(!name){quizPlanMessage("Bitte einen Namen für die Runde eingeben.","error");return;}
-  const round={id:crypto.randomUUID(),name:name.slice(0,60),category:"",questionIds:[]};plan.rounds.push(round);activeQuizRoundId=round.id;$("newRoundName").value="";renderQuizRounds();
+  const round={id:crypto.randomUUID(),name:name.slice(0,60),category:"",questionIds:[],practiceQuestionId:""};plan.rounds.push(round);activeQuizRoundId=round.id;$("newRoundName").value="";renderQuizRounds();
 };
 $("roundQuestionCategory").onchange=renderRoundQuestionPicker;
 $("addQuestionToRound").onclick=()=>{

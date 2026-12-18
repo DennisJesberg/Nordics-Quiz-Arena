@@ -101,7 +101,7 @@ function scoreSubmittedAnswer(question, submitted, pointsPerQuestion = 100) {
 }
 function publicQuestion(q) {
   if (!q) return null;
-  return { serverTime: Date.now(), id: q.id, text: q.text, type: q.type, category: q.category, targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && ["multiple_choice", "true_false", "picture"].includes(q.type) ? { correctAnswer: q.answer } : {}), ...(q.type === "picture" && q.imageData ? { imageData: q.imageData } : {}) };
+  return { serverTime: Date.now(), id: q.id, text: q.text, type: q.type, category: q.category, isPractice: Boolean(q.isPractice), targetState: q.targetState || null, options: q.options || [], answerTime: q.answerTime, startedAt: q.startedAt, endsAt: q.endsAt, remainingMs: q.remainingMs, status: q.status, ...(q.status !== "active" && ["multiple_choice", "true_false", "picture"].includes(q.type) ? { correctAnswer: q.answer } : {}), ...(q.type === "picture" && q.imageData ? { imageData: q.imageData } : {}) };
 }
 function buildQuestionReveal(room, question) {
   if (!question || !["map", "estimate"].includes(question.type)) return null;
@@ -148,7 +148,7 @@ function scheduleQuestionTimer(room) {
     const q = room.currentQuestion;
     for (const player of room.players.values()) {
       if (player.answerSubmitted && player.answerQuestionId === q.id) {
-        const points = scoreSubmittedAnswer(q, player.submittedAnswer, 100);
+        const points = q.isPractice ? 0 : scoreSubmittedAnswer(q, player.submittedAnswer, 100);
         player.points = (Number(player.points) || 0) + points;
         player.lastQuestionPoints = points;
         if (q.type === "map") player.lastQuestionDistanceKm = Math.round(distanceKm(Number(player.submittedAnswer.lat), Number(player.submittedAnswer.lng), Number(q.targetLat), Number(q.targetLng)));
@@ -157,10 +157,12 @@ function scheduleQuestionTimer(room) {
       }
     }
     q.endedAt = Date.now();
-    recordQuestionResult(room, q);
-    persistQuizRun(room).then(result => {
-      io.to(room.code).emit("quiz:history-save-status", { status: result.synced ? "synced" : result.localOnly ? "local_only" : result.ok ? "saved" : "error" });
-    });
+    if (!q.isPractice) {
+      recordQuestionResult(room, q);
+      persistQuizRun(room).then(result => {
+        io.to(room.code).emit("quiz:history-save-status", { status: result.synced ? "synced" : result.localOnly ? "local_only" : result.ok ? "saved" : "error" });
+      });
+    }
     io.to(room.code).emit("quiz:question-ended", { reason: "time_up" });
     const reveal = buildQuestionReveal(room, q);
     if (reveal) io.to(room.code).emit("quiz:question-reveal", reveal);
@@ -190,7 +192,11 @@ function releasePreparedQuestion(room) {
     return;
   }
   const answerTime = q.type === "picture" ? 30 : Math.max(1, Math.min(20, Number(room.settings?.answerTime) || 20));
-  room.currentQuestion = { id:q.id, text:q.text, type:q.type, category:q.category||"Allgemein", roundName:round.name, roundIndex:plan.roundIndex, options:Array.isArray(q.options)?q.options:[], answer:q.answer, imageData:q.imageData || null, targetLocationId:q.targetLocationId, targetLocationName:q.targetLocationName, targetLat:q.targetLat, targetLng:q.targetLng, answerTime, startedAt:Date.now(), endsAt:Date.now()+answerTime*1000, pausedDurationMs:0, pauseStartedAt:null, status:"active" };
+  const isPractice=String(round.practiceQuestionId||"")===String(q.id);
+  let options=Array.isArray(q.options)?[...q.options]:[];
+  if(q.type==="true_false" && options.length===0) options=["Richtig","Falsch"];
+  if(plan.shuffleAnswers && ["multiple_choice","true_false","picture"].includes(q.type) && options.length>1){for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]];}}
+  room.currentQuestion = { id:q.id, text:q.text, type:q.type, category:q.category||"Allgemein", roundName:round.name, roundIndex:plan.roundIndex, isPractice, options, answer:q.answer, imageData:q.imageData || null, targetLocationId:q.targetLocationId, targetLocationName:q.targetLocationName, targetLat:q.targetLat, targetLng:q.targetLng, answerTime, startedAt:Date.now(), endsAt:Date.now()+answerTime*1000, pausedDurationMs:0, pauseStartedAt:null, status:"active" };
   for (const player of room.players.values()) { player.answerSubmitted=false; player.submittedAnswer=null; player.answerQuestionId=q.id; player.answerSubmittedAt=null; player.answerResponseTimeMs=null; player.lastQuestionPoints=0; }
   scheduleQuestionTimer(room);
   io.to(room.code).emit("quiz:question", publicQuestion(room.currentQuestion));
@@ -687,8 +693,10 @@ app.post("/api/master/quiz-plans", requireMaster, async (req, res) => {
       id: String(round.id || crypto.randomUUID()),
       name: String(round.name || "").trim().slice(0,60),
       category: String(round.category || "").trim().slice(0,60),
-      questionIds: Array.isArray(round.questionIds) ? round.questionIds.map(String) : []
-    })).filter(round => round.name) : []
+      questionIds: Array.isArray(round.questionIds) ? round.questionIds.map(String) : [],
+      practiceQuestionId: String(round.practiceQuestionId || "")
+    })).filter(round => round.name) : [],
+    shuffleAnswers: Boolean(plan.shuffleAnswers)
   })).filter(plan => plan.name);
   store.quizPlans = clean;
   writeQuestionStore(store);
@@ -990,11 +998,11 @@ io.on("connection", socket => {
     if(!["lobby","ended"].includes(room.quiz?.status)) return callback({error:"Ein Quizabend kann nur in einer Lobby oder nach Beenden eines Quizabends geladen werden."});
     const store=readQuestionStore(); const plan=(store.quizPlans||[]).find(p=>String(p.id)===String(planId));
     if(!plan) return callback({error:"Der gespeicherte Quizabend wurde nicht gefunden."});
-    const rounds=(plan.rounds||[]).map(r=>({id:r.id,name:r.name,category:r.category||r.name,questionIds:Array.isArray(r.questionIds)?r.questionIds:[]})).filter(r=>r.questionIds.length);
+    const rounds=(plan.rounds||[]).map(r=>{const ids=Array.isArray(r.questionIds)?r.questionIds.map(String):[];const practiceId=ids.includes(String(r.practiceQuestionId||""))?String(r.practiceQuestionId):"";return {id:r.id,name:r.name,category:r.category||r.name,questionIds:practiceId?[practiceId,...ids.filter(id=>id!==practiceId)]:ids,practiceQuestionId:practiceId};}).filter(r=>r.questionIds.length);
     if(!rounds.length) return callback({error:"Dieser Quizabend enthält noch keine Fragen."});
     const known=new Set((store.questions||[]).map(q=>String(q.id)));
     if(rounds.some(r=>r.questionIds.some(id=>!known.has(String(id))))) return callback({error:"Mindestens eine vorbereitete Frage fehlt in der Fragenbibliothek."});
-    clearPreparedTimers(room); room.preparedQuiz={id:plan.id,name:plan.name,rounds,roundIndex:0,questionIndex:0,waitingForMaster:false,completed:false};
+    clearPreparedTimers(room); room.preparedQuiz={id:plan.id,name:plan.name,rounds,shuffleAnswers:Boolean(plan.shuffleAnswers),roundIndex:0,questionIndex:0,waitingForMaster:false,completed:false};
     callback({ok:true,planName:plan.name,roundCount:rounds.length,questionCount:rounds.reduce((n,r)=>n+r.questionIds.length,0),room:roomView(room)});
     io.to(roomCode).emit("room:update",roomView(room));
   });

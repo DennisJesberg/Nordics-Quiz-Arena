@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#09090b">
   <title>Nordic Quiz Arena</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=1.6.69">
 </head>
 <body>
   <header class="site-header site-header-image" aria-label="Nordic Quiz Arena">
@@ -222,6 +222,7 @@
             <section class="question-panel">
               <h3>Quizabend</h3>
               <label>Name des Quizabends<input id="quizPlanName" maxlength="80" placeholder="z. B. Nordic Quizabend – Allgemeinwissen"></label>
+              <label class="quiz-option-toggle"><input id="shuffleQuizAnswers" type="checkbox"> Antwortmöglichkeiten bei diesem Quizabend zufällig mischen</label>
               <div class="question-form-actions">
                 <button id="newQuizPlan" class="primary" type="button">＋ Neuer Quizabend</button>
                 <button id="saveQuizPlan" class="secondary" type="button">Speichern</button>
@@ -246,7 +247,7 @@
               <select id="roundQuestionSelect"><option value="">Zuerst eine Runde auswählen …</option></select>
               <button id="addQuestionToRound" class="primary" type="button">＋ Frage hinzufügen</button>
             </div>
-            <p class="form-help">Die Fragen werden aus deiner vorhandenen Fragenbibliothek übernommen. Ihre Reihenfolge kannst du anschließend mit den Pfeilen festlegen.</p>
+            <p class="form-help">Die Fragen werden aus deiner vorhandenen Fragenbibliothek übernommen. Ihre Reihenfolge kannst du anschließend mit den Pfeilen festlegen. Pro Runde kannst du eine Frage als Übungsfrage markieren; sie wird an den Anfang dieser Runde gesetzt und nicht gewertet.</p>
           </section>
         </section>
 
@@ -336,6 +337,7 @@
             <h2><span>❓</span> Aktuelle Quizfrage</h2>
             <div class="player-question-content">
               <p id="playerQuestionCategory" class="question-category"></p>
+              <p id="playerPracticeNotice" class="practice-question-notice hidden">Übungsfrage · nicht gewertet</p>
               <h3 id="playerQuestionText">Warte auf die nächste Frage …</h3>
               <div id="playerPictureWrap" class="player-picture-wrap hidden"><canvas id="playerQuestionPicture" aria-label="Bilderrätsel" role="img"></canvas></div><div id="playerQuestionOptions" class="player-question-options"></div>
               <div id="playerMapAnswerWrap" class="player-map-answer-wrap hidden"><div class="player-map-heading"><strong>Deutschlandkarte</strong><span>Alle Bundesländer · feste Kartenansicht</span></div><p class="map-answer-hint">Setze deinen Tipp direkt auf die Karte. Tippe auf die vermutete Position – deine Antwort wird sofort abgegeben.</p><div id="playerAnswerMap" aria-label="Deutschlandkarte mit Bundesländergrenzen zur Standortauswahl"></div><p id="playerMapAnswerStatus" class="map-answer-status">Noch kein Standort ausgewählt.</p></div>
@@ -379,6 +381,6 @@
   <!-- Scripts erst laden, nachdem alle von app.js verwendeten Elemente im DOM stehen. -->
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/app.js?v=1.6.66"></script>
+  <script src="/app.js?v=1.6.69"></script>
 </body>
 </html>
