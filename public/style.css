@@ -592,3 +592,5 @@ input[type=range]{display:block;width:100%;accent-color:var(--red);margin-top:12
 .quiz-option-toggle{display:flex;align-items:center;gap:10px;margin:14px 0;padding:12px 14px;border:1px solid var(--line,#39414b);border-radius:10px;background:rgba(255,255,255,.035);}
 .quiz-option-toggle input{width:18px;height:18px;accent-color:var(--accent,#c7a86a);}
 .practice-question-notice{display:inline-block;margin:8px 0;padding:6px 11px;border:1px solid rgba(199,168,106,.55);border-radius:999px;color:#e5c98d;background:rgba(199,168,106,.10);font-size:.82rem;font-weight:700;letter-spacing:.03em;}
+
+.city-has-question{color:#8ed6a3}.quiz-leader-extra{margin-top:14px;padding:12px;border:1px dashed #8a7a48;border-radius:8px;color:#e6d39a}

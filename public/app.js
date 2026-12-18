@@ -68,7 +68,7 @@ function renderPlayers(players, list, isMaster = false) {
 function renderRanking(players) {
   const body = $("rankingBody");
   body.innerHTML = "";
-  const ranked = sortPlayersByPoints(players);
+  const ranked = sortPlayersByPoints((players || []).filter(player => !player.outOfCompetition));
   if (!ranked.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
@@ -105,7 +105,7 @@ function renderMasterRanking(players) {
   const body = $("masterRankingBody");
   if (!body) return;
   body.innerHTML = "";
-  const ranked = sortPlayersByPoints(players);
+  const ranked = sortPlayersByPoints((players || []).filter(player => !player.outOfCompetition));
   if (!ranked.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
@@ -669,6 +669,8 @@ function updateMasterDashboard(room) {
   $("dashCount").textContent = `${room.players.length} / ${room.maxPlayers}`;
   $("dashMaxVal").textContent = room.maxPlayers;
   $("masterPlays").checked = room.settings?.masterPlays !== false;
+  $("quizLeaderOutOfCompetition").checked = Boolean(room.settings?.quizLeaderOutOfCompetition);
+  $("quizLeaderOutOfCompetition").disabled = room.quiz?.status === "running" || room.quiz?.status === "paused";
   $("timeVal").textContent = room.settings?.answerTime ?? 20;
   $("pointsVal").textContent = room.settings?.pointsPerQuestion ?? 100;
   $("revealTimeVal").textContent = room.settings?.resultRevealSeconds ?? 8;
@@ -679,7 +681,9 @@ function updateMasterDashboard(room) {
   if (masterPlayer) {
     currentPlayerName = masterPlayer.name;
     $("masterPlayerName").value = masterPlayer.name;
-    $("masterPlayerMessage").textContent = `Du spielst als ${masterPlayer.name} mit und belegst einen Spielerplatz.`;
+    $("masterPlayerMessage").textContent = masterPlayer.outOfCompetition
+      ? `Du spielst als ${masterPlayer.name} außer Konkurrenz · ${Number(masterPlayer.points)||0} persönliche Punkte. Diese zählen nicht zur offiziellen Rangliste.`
+      : `Du spielst als ${masterPlayer.name} mit und belegst einen Spielerplatz.`;
     $("masterPlayerQuestionSlot").appendChild($("playerQuestionPanel"));
     $("playerQuestionPanel").classList.remove("hidden");
     renderCurrentQuestion(room.currentQuestion);
@@ -693,6 +697,7 @@ function saveMasterSettings() {
   if (role !== "host" || !code) return;
   socket.emit("host:update-settings", { code, settings: {
     masterPlays: $("masterPlays").checked,
+    quizLeaderOutOfCompetition: $("quizLeaderOutOfCompetition").checked,
     answerTime: Number($("timeVal").textContent),
     pointsPerQuestion: Number($("pointsVal").textContent),
     resultRevealSeconds: Number($("revealTimeVal").textContent)
@@ -704,6 +709,7 @@ function saveMasterSettings() {
 $("revealMinus").onclick = () => { $("revealTimeVal").textContent = Math.max(3, Number($("revealTimeVal").textContent || 8) - 1); saveMasterSettings(); };
 $("revealPlus").onclick = () => { $("revealTimeVal").textContent = Math.min(15, Number($("revealTimeVal").textContent || 8) + 1); saveMasterSettings(); };
 $("masterPlays").onchange = saveMasterSettings;
+$("quizLeaderOutOfCompetition").onchange = saveMasterSettings;
 $("masterJoinAsPlayer").onclick = () => {
   const name = $("masterPlayerName").value.trim();
   socket.emit("host:join-as-player", { code, name }, result => {
@@ -1000,6 +1006,12 @@ function renderFinalResults(payload) {
       row.append(name, document.createTextNode(` – ${group.rank}. Platz · ${item.points} Punkte`));
       standings.append(row);
     }));
+    if (finished && payload?.quizLeader) {
+      const note = document.createElement("div");
+      note.className = "reveal-standing-row quiz-leader-extra";
+      note.textContent = `Quizleiter außer Konkurrenz: ${payload.quizLeader.name} · ${payload.quizLeader.points} persönliche Punkte (nicht in der Rangliste)`;
+      standings.append(note);
+    }
     if (finished) { clearInterval(revealInterval); revealInterval = null; }
   };
   render();
@@ -1083,7 +1095,7 @@ document.querySelectorAll(".nav-item").forEach(button => {
     }
     if (view === "cities") {
       $("navNotice").classList.add("hidden");
-      loadCityStore();
+      loadCityStore().then(() => loadQuestionStore());
       setTimeout(initCityMap, 80);
       return;
     }
@@ -1550,10 +1562,10 @@ function renderQuestionStore() {
     p.textContent="Noch keine passenden Fragen gespeichert.";list.append(p);
   }
 }
-async function loadQuestionStore(){try{questionStore=await questionApi("/api/master/questions");await loadQuestionTargetLocations();renderQuestionStore();syncQuestionTypeFields();}catch(e){setQuestionMessage(e.message,"error");}}
+async function loadQuestionStore(){try{questionStore=await questionApi("/api/master/questions");await loadQuestionTargetLocations();renderQuestionStore();if(typeof renderCityList==="function" && cityLocations.length)renderCityList();syncQuestionTypeFields();}catch(e){setQuestionMessage(e.message,"error");}}
 function resetQuestionForm(){selectedQuestionImageData="";$("questionPicturePreview").classList.add("hidden");$("pictureUploadInfo").textContent="Das Bild wird zusammen mit der Frage in der Google-Drive-Fragenbibliothek gespeichert.";$("questionForm").reset();$("editingQuestionId").value="";$("questionFormTitle").textContent="Neue Frage anlegen";renderMapTargetCities();syncQuestionTypeFields();setQuestionMessage("");}
 async function editQuestion(q){$("editingQuestionId").value=q.id;$("questionText").value=q.text;$("questionType").value=q.type;$("questionCategory").value=q.category;$("questionOptions").value=(q.options||[]).join("\n");$("questionAnswer").value=q.answer||"";syncQuestionTypeFields();if(q.type==="picture"&&q.imageData){$("questionPicturePreview").src=q.imageData;$("questionPicturePreview").classList.remove("hidden");$("pictureUploadInfo").textContent="Gespeichertes Bild vorhanden. Du kannst es ersetzen.";}if(q.type==="map"){await loadQuestionTargetLocations();$("mapTargetState").value=q.targetState||"";renderMapTargetCities(q.targetLocationId||"");}$("questionFormTitle").textContent="Frage bearbeiten";$("questionForm").scrollIntoView({behavior:"smooth",block:"start"});}
-async function deleteQuestion(q){if(!confirm(`Frage wirklich löschen?\n\n${q.text}`))return;try{questionStore=await questionApi(`/api/master/questions/${encodeURIComponent(q.id)}`,{method:"DELETE"});renderQuestionStore();}catch(e){alert(e.message);}}
+async function deleteQuestion(q){if(!confirm(`Frage wirklich löschen?\n\n${q.text}`))return;try{questionStore=await questionApi(`/api/master/questions/${encodeURIComponent(q.id)}`,{method:"DELETE"});renderQuestionStore();if(typeof renderCityList==="function" && cityLocations.length)renderCityList();}catch(e){alert(e.message);}}
 $("newQuestion").onclick=resetQuestionForm;$("cancelQuestionEdit").onclick=resetQuestionForm;
 $("questionSearch").oninput=renderQuestionStore;$("questionCategoryFilter").onchange=renderQuestionStore;
 $("questionType").onchange=()=>{syncQuestionTypeFields();if($("questionType").value==="map")loadQuestionTargetLocations();};
@@ -1572,7 +1584,7 @@ $("questionPictureFile").onchange = () => {
   reader.readAsDataURL(file);
 };
 $("mapTargetState").onchange=()=>renderMapTargetCities();
-$("questionForm").onsubmit=async event=>{event.preventDefault();const id=$("editingQuestionId").value;const type=$("questionType").value;const existing=questionStore.questions.find(q=>q.id===id);const payload={text:$("questionText").value,type,category:$("questionCategory").value,options:$("questionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),answer:type==="map"?"":$("questionAnswer").value,targetLocationId:type==="map"?$("mapTargetCity").value:""};if(type==="picture")payload.imageData=selectedQuestionImageData||existing?.imageData||"";try{const result=await questionApi(id?`/api/master/questions/${encodeURIComponent(id)}`:"/api/master/questions",{method:id?"PUT":"POST",body:JSON.stringify(payload)});questionStore=result.store;renderQuestionStore();resetQuestionForm();setQuestionMessage("Frage wurde gespeichert.","success");}catch(e){setQuestionMessage(e.message,"error");}};
+$("questionForm").onsubmit=async event=>{event.preventDefault();const id=$("editingQuestionId").value;const type=$("questionType").value;const existing=questionStore.questions.find(q=>q.id===id);const payload={text:$("questionText").value,type,category:$("questionCategory").value,options:$("questionOptions").value.split("\n").map(x=>x.trim()).filter(Boolean),answer:type==="map"?"":$("questionAnswer").value,targetLocationId:type==="map"?$("mapTargetCity").value:""};if(type==="picture")payload.imageData=selectedQuestionImageData||existing?.imageData||"";try{const result=await questionApi(id?`/api/master/questions/${encodeURIComponent(id)}`:"/api/master/questions",{method:id?"PUT":"POST",body:JSON.stringify(payload)});questionStore=result.store;renderQuestionStore();if(typeof renderCityList==="function" && cityLocations.length)renderCityList();resetQuestionForm();setQuestionMessage("Frage wurde gespeichert.","success");}catch(e){setQuestionMessage(e.message,"error");}};
 $("categoryForm").onsubmit=async event=>{event.preventDefault();try{questionStore=await questionApi("/api/master/categories",{method:"POST",body:JSON.stringify({name:$("newCategoryName").value})});$("newCategoryName").value="";renderQuestionStore();}catch(e){alert(e.message);}};
 
 
@@ -1741,7 +1753,10 @@ function renderCityList() {
   matches.forEach(item => {
     const row = document.createElement("article"); row.className = "city-item";
     const details = document.createElement("div");
-    const name = document.createElement("strong"); name.textContent = item.name;
+    const name = document.createElement("strong");
+    const hasQuestion = (questionStore.questions || []).some(q => q.type === "map" && String(q.targetLocationId) === String(item.id));
+    name.textContent = `${hasQuestion ? "✓ " : "○ "}${item.name}${hasQuestion ? " – Frage vorhanden" : " – noch keine Frage"}`;
+    name.classList.toggle("city-has-question", hasQuestion);
     const coords = document.createElement("small"); coords.textContent = `${Number(item.lat).toFixed(4)}, ${Number(item.lng).toFixed(4)}`;
     details.append(name, coords);
     const actions = document.createElement("div"); actions.className = "city-item-actions";
@@ -1832,14 +1847,27 @@ $("quizPlanName").addEventListener("input",()=>{
   if(option)option.textContent=plan.name||"(ohne Namen)";
 });
 function renderRoundQuestionPicker(){
-  const category=$("roundQuestionCategory"), question=$("roundQuestionSelect");
-  const old=category.value;category.innerHTML='<option value="">Alle Kategorien</option>';
+  const category=$("roundQuestionCategory"), question=$("roundQuestionSelect"), stateSelect=$("roundQuestionState");
+  const old=category.value, oldState=stateSelect.value;
+  const states=["Baden-Württemberg","Bayern","Berlin","Brandenburg","Bremen","Hamburg","Hessen","Mecklenburg-Vorpommern","Niedersachsen","Nordrhein-Westfalen","Rheinland-Pfalz","Saarland","Sachsen","Sachsen-Anhalt","Schleswig-Holstein","Thüringen"];
+  stateSelect.innerHTML='<option value="">Alle Bundesländer</option>';
+  states.forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;stateSelect.append(o);});
+  stateSelect.value=states.includes(oldState)?oldState:"";
+  category.innerHTML='<option value="">Alle Kategorien</option>';
   [...new Set(quizQuestions.map(q=>q.category))].sort((a,b)=>a.localeCompare(b,"de")).forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;category.append(o);});
   category.value=old;
   const round=activeQuizRound();question.innerHTML="";
   if(!round){question.innerHTML='<option value="">Zuerst eine Runde auswählen …</option>';return;}
   const existing=new Set(round.questionIds);
-  const available=quizQuestions.filter(q=>(!category.value||q.category===category.value)&&!existing.has(q.id));
+  const selectedState=stateSelect.value;
+  const locations=questionStore.locations||cityLocations||[];
+  const available=quizQuestions.filter(q=>{
+    if(existing.has(q.id)|| (category.value&&q.category!==category.value)) return false;
+    if(!selectedState) return true;
+    if(q.type!=="map") return false;
+    const location=locations.find(item=>String(item.id)===String(q.targetLocationId));
+    return location?.state===selectedState || q.targetState===selectedState;
+  });
   question.innerHTML='<option value="">Frage auswählen …</option>';
   available.forEach(q=>{const o=document.createElement("option");o.value=q.id;o.textContent=`${q.category} · ${q.text}`;question.append(o);});
 }
@@ -1930,6 +1958,7 @@ $("addQuizRound").onclick=()=>{
   const round={id:crypto.randomUUID(),name:name.slice(0,60),category:"",questionIds:[],practiceQuestionId:""};plan.rounds.push(round);activeQuizRoundId=round.id;$("newRoundName").value="";renderQuizRounds();
 };
 $("roundQuestionCategory").onchange=renderRoundQuestionPicker;
+$("roundQuestionState").onchange=renderRoundQuestionPicker;
 $("addQuestionToRound").onclick=()=>{
   const round=activeQuizRound(),id=$("roundQuestionSelect").value;
   if(!round){quizPlanMessage("Bitte zuerst eine Runde auswählen.","error");return;}

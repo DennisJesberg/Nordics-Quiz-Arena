@@ -1,13 +1,15 @@
-# Nordic Quiz Arena V1.6.69
+# Nordic Quiz Arena V1.6.70
 
-## Änderungen
-- In jeder vorbereiteten Runde kann eine der ausgewählten Fragen als Übungsfrage markiert werden. Sie wird beim Laden des Quizabends an den Anfang ihrer Runde gestellt.
-- Übungsfragen laufen mit normalem Timer und normaler Antwort-/Auflösungsphase, vergeben aber keine Punkte und werden nicht in Quizabend-Historie, Spielerstatistiken oder PDF-Auswertungen aufgenommen.
-- Die Übungsmarkierung liegt ausschließlich im jeweiligen Quizplan. Die gespeicherte Frage in der Fragenbibliothek bleibt unverändert und kann später wieder als Wertungsfrage verwendet werden.
-- Für jeden Quizabend kann „Antwortmöglichkeiten zufällig mischen“ aktiviert werden. Die Reihenfolge wird beim Freigeben der Frage serverseitig neu gemischt; die gespeicherte Antwort und die Frage in der Bibliothek bleiben unverändert.
-- Die Antwortmischung umfasst Multiple Choice, Bilderrätsel und Richtig/Falsch (einschließlich der Standardauswahl Richtig/Falsch, wenn keine Optionen explizit gespeichert sind). Schätz- und Kartenfragen haben keine Auswahlantworten und bleiben unverändert.
+## Änderungen gegenüber V1.6.69
+- Städteverwaltung: Jede gespeicherte Stadt erhält automatisch eine Statusanzeige. Ein Häkchen erscheint, sobald eine Kartenfrage mit genau dieser Stadt als Ziel in der Fragenbibliothek vorhanden ist. Nach dem Speichern oder Löschen einer Frage wird die Anzeige aktualisiert; sie wird aus den gespeicherten Daten abgeleitet.
+- Quizverwaltung: Fragen können bei der Zusammenstellung nach Bundesland gefiltert werden. „Alle Bundesländer“ zeigt wieder die gesamte Fragenbibliothek. Die bereits in einer Runde gespeicherten Fragen und ihre Reihenfolge bleiben beim Filtern unangetastet.
+- Quizleiter außer Konkurrenz: Der Quizleiter kann vor Beginn des Quizabends in den Spieleinstellungen die Teilnahme außer Konkurrenz aktivieren. Die Einstellung wird beim Start für den gesamten Quizabend übernommen und während des laufenden Abends gesperrt. Der Quizleiter beantwortet Fragen normal und sammelt persönliche Punkte, erscheint aber nicht in der offiziellen Live- oder Abschlussrangliste und wird nicht in die regulären Spielerstatistiken aufgenommen. Die persönlichen Punkte werden im Masterbereich und am Quizabend-Ende separat ausgewiesen.
+
+## Beibehaltung aus V1.6.69
+- Übungsfragen und zufällige Antwortmischung bleiben erhalten.
 
 ## Prüfung
-- JavaScript-Syntaxprüfung für `server.js` und `public/app.js` durchgeführt.
-- ZIP-Integritätsprüfung durchgeführt.
+- JavaScript-Syntaxprüfung für `server.js` und `public/app.js`.
+- ZIP-Integritätsprüfung.
+- Statische Funktionsprüfungen für die neuen UI-Elemente und Serverlogik.
 - Kein Live-Test mit mehreren Render-Spielern oder Google-Drive-Deployment durchgeführt.

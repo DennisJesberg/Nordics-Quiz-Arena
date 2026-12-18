@@ -1,6 +1,6 @@
 {
   "name": "nordic-quiz-arena",
-  "version": "1.6.69",
+  "version": "1.6.70",
   "private": true,
   "description": "Nordic Quiz Arena – Bilderquiz mit vier Antwortbuttons und Spielerstatistik-PDF-Export",
   "main": "server.js",

@@ -123,6 +123,8 @@
               <h3>⚙ Spiel-Einstellungen</h3>
               <div class="setting-line"><label for="dashMax">Max. Spieler</label><div class="stepper"><button id="maxMinus" type="button">−</button><strong id="dashMaxVal">20</strong><button id="maxPlus" type="button">＋</button></div></div>
               <div class="setting-line"><label for="masterPlays">Master spielt mit</label><input id="masterPlays" type="checkbox" checked></div>
+              <div class="setting-line"><label for="quizLeaderOutOfCompetition">Quizleiter außer Konkurrenz</label><input id="quizLeaderOutOfCompetition" type="checkbox"></div>
+              <p class="form-help">Gilt für den gesamten Quizabend. Der Quizleiter wird separat gewertet und erscheint nicht in der offiziellen Rangliste.</p>
               <div class="setting-line master-player-name-line"><label for="masterPlayerName">Eigener Spielername</label><input id="masterPlayerName" maxlength="20" placeholder="Name für die Rangliste"></div>
               <button id="masterJoinAsPlayer" class="secondary" type="button">Als Spieler teilnehmen</button>
               <p id="masterPlayerMessage" class="form-help" aria-live="polite">Der Master belegt dabei einen regulären Spielerplatz.</p>
@@ -243,11 +245,12 @@
           <section class="question-panel quiz-question-picker">
             <h3>Fragen zur ausgewählten Runde hinzufügen</h3>
             <div class="question-filters">
+              <select id="roundQuestionState"><option value="">Alle Bundesländer</option></select>
               <select id="roundQuestionCategory"><option value="">Alle Kategorien</option></select>
               <select id="roundQuestionSelect"><option value="">Zuerst eine Runde auswählen …</option></select>
               <button id="addQuestionToRound" class="primary" type="button">＋ Frage hinzufügen</button>
             </div>
-            <p class="form-help">Die Fragen werden aus deiner vorhandenen Fragenbibliothek übernommen. Ihre Reihenfolge kannst du anschließend mit den Pfeilen festlegen. Pro Runde kannst du eine Frage als Übungsfrage markieren; sie wird an den Anfang dieser Runde gesetzt und nicht gewertet.</p>
+            <p class="form-help">Die Fragen werden aus deiner vorhandenen Fragenbibliothek übernommen. Städtefragen lassen sich nach Bundesland filtern. Ihre Reihenfolge kannst du anschließend mit den Pfeilen festlegen. Pro Runde kannst du eine Frage als Übungsfrage markieren; sie wird an den Anfang dieser Runde gesetzt und nicht gewertet.</p>
           </section>
         </section>
 

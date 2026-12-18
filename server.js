@@ -232,7 +232,7 @@ function roomView(room) {
     serverTime: Date.now(),
     code: room.code,
     maxPlayers: room.maxPlayers,
-    settings: room.settings || { masterPlays: true, answerTime: 20, pointsPerQuestion: 100, resultRevealSeconds: 8 },
+    settings: room.settings || { masterPlays: true, quizLeaderOutOfCompetition: false, answerTime: 20, pointsPerQuestion: 100, resultRevealSeconds: 8 },
     quiz: room.quiz || { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
     currentQuestion: room.currentQuestion ? publicQuestion(room.currentQuestion) : null,
     preparedQuiz: room.preparedQuiz ? { planName: room.preparedQuiz.name, roundIndex: room.preparedQuiz.roundIndex, questionIndex: room.preparedQuiz.questionIndex, waitingForMaster: Boolean(room.preparedQuiz.waitingForMaster), completed: Boolean(room.preparedQuiz.completed) } : null,
@@ -240,6 +240,7 @@ function roomView(room) {
       id,
       name: player.name,
       isMasterPlayer: Boolean(player.isMasterPlayer),
+      outOfCompetition: Boolean(player.outOfCompetition),
       connected: player.connected,
       points: Number.isFinite(Number(player.points)) ? Number(player.points) : 0,
       answered: Boolean(player.answerSubmitted && player.answerQuestionId === room.currentQuestion?.id),
@@ -267,6 +268,10 @@ function updateQuizRunPlayers(room) {
   if (!run) return;
   if (!run.players || typeof run.players !== "object" || Array.isArray(run.players)) run.players = {};
   for (const [id, player] of room.players.entries()) {
+    if (player.outOfCompetition) {
+      run.quizLeader = { name: player.name, points: Number(player.points) || 0, outOfCompetition: true };
+      continue;
+    }
     const prior = run.players[id] || { id, name: player.name, isMasterPlayer: Boolean(player.isMasterPlayer), answeredCount: 0, correctCount: 0, incorrectCount: 0, unansweredCount: 0, totalPoints: 0, responseTimesMs: [] };
     prior.name = player.name;
     prior.isMasterPlayer = Boolean(player.isMasterPlayer);
@@ -280,6 +285,10 @@ function recordQuestionResult(room, question) {
   if (!run || !question || run.questionResults.some(item => item.questionId === question.id && item.startedAt === new Date(question.startedAt).toISOString())) return;
   const answers = [];
   for (const [id, player] of room.players.entries()) {
+    if (player.outOfCompetition) {
+      run.quizLeader = { name: player.name, points: Number(player.points) || 0, outOfCompetition: true };
+      continue;
+    }
     const answered = Boolean(player.answerSubmitted && player.answerQuestionId === question.id);
     const points = answered ? Number(player.lastQuestionPoints) || 0 : 0;
     const responseTimeMs = answered && Number.isFinite(Number(player.answerResponseTimeMs))
@@ -812,7 +821,7 @@ app.post("/api/rooms", requireMaster, (req, res) => {
   const room = {
     code,
     maxPlayers,
-    settings: { masterPlays: true, answerTime: 20, pointsPerQuestion: 100, resultRevealSeconds: 8 },
+    settings: { masterPlays: true, quizLeaderOutOfCompetition: false, answerTime: 20, pointsPerQuestion: 100, resultRevealSeconds: 8 },
     quiz: { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
     players: new Map(),
     removedNames: new Set(),
@@ -1024,6 +1033,7 @@ io.on("connection", socket => {
       room.currentQuestion = null;
       for (const player of room.players.values()) {
         player.points = 0;
+        player.outOfCompetition = Boolean(room.settings?.quizLeaderOutOfCompetition && player.isMasterPlayer);
         player.answerSubmitted = false;
         player.submittedAnswer = null;
         player.answerQuestionId = null;
@@ -1102,11 +1112,12 @@ io.on("connection", socket => {
     const view = roomView(room);
     let finalResults = null;
     if (action === "end") {
-      const ranked = [...room.players.entries()].map(([id, player]) => ({ playerId:id, playerName:player.name, points:Number(player.points)||0 }))
+      const ranked = [...room.players.entries()].filter(([id, player]) => !player.outOfCompetition).map(([id, player]) => ({ playerId:id, playerName:player.name, points:Number(player.points)||0 }))
         .sort((a,b) => b.points-a.points || a.playerName.localeCompare(b.playerName, "de"));
       let previous = null, rank = 0;
       ranked.forEach((item, index) => { if (previous === null || item.points !== previous) rank = index + 1; item.rank = rank; previous = item.points; });
-      finalResults = { results:ranked, quizName:room.quizRun?.name || "Quizabend", revealSeconds:Math.max(3,Math.min(15,Number(room.settings?.resultRevealSeconds)||8)), revealStartedAt:Date.now(), serverTime:Date.now() };
+      const quizLeader = [...room.players.values()].find(player => player.outOfCompetition);
+      finalResults = { results:ranked, ...(quizLeader ? { quizLeader: { name: quizLeader.name, points: Number(quizLeader.points) || 0 } } : {}), quizName:room.quizRun?.name || "Quizabend", revealSeconds:Math.max(3,Math.min(15,Number(room.settings?.resultRevealSeconds)||8)), revealStartedAt:Date.now(), serverTime:Date.now() };
     }
     // Die Abschlussdaten gehen sowohl direkt an den auslösenden Master als auch
     // als Socket-Ereignis an alle Teilnehmer. So hängt die Master-Anzeige nicht
@@ -1177,6 +1188,7 @@ io.on("connection", socket => {
     const next = settings || {};
     room.settings = {
       masterPlays: next.masterPlays !== false,
+      quizLeaderOutOfCompetition: next.quizLeaderOutOfCompetition === true,
       answerTime: Math.max(1, Math.min(20, parseInt(next.answerTime, 10) || 20)),
       pointsPerQuestion: Math.max(1, Math.min(1000, parseInt(next.pointsPerQuestion, 10) || 100)),
       resultRevealSeconds: Math.max(3, Math.min(15, parseInt(next.resultRevealSeconds, 10) || 8))
