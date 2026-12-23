@@ -41,6 +41,7 @@ io.engine.use(sessionMiddleware);
 app.use(express.static("public"));
 
 const rooms = new Map();
+const ROOM_IDLE_TTL_MS = 12 * 60 * 60 * 1000;
 const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function makeCode() {
@@ -228,6 +229,7 @@ function advancePreparedQuiz(room) {
   else releasePreparedQuestion(room);
 }
 function roomView(room) {
+  room.lastActivityAt = Date.now();
   return {
     serverTime: Date.now(),
     code: room.code,
@@ -376,11 +378,39 @@ function readQuestionStore() {
     return { categories: ["Allgemeinwissen", "Geografie", "Landwirtschaft", "Technik"], questions: [], locations: [], quizPlans: [] };
   }
 }
+// Alle Bibliotheks-Sicherungen laufen strikt nacheinander. Jeder Eintrag erhält
+// einen eigenen Snapshot, damit spätere Änderungen einen laufenden Upload nicht verändern.
+let questionStoreSaveChain = Promise.resolve({ ok: true, localOnly: true });
+let questionStoreSaveSequence = 0;
+let questionStoreLastSavedSequence = 0;
+let questionStoreSavePending = 0;
+
 function writeQuestionStore(store) {
   fs.mkdirSync(path.dirname(questionStorePath), { recursive: true });
-  fs.writeFileSync(questionStorePath, JSON.stringify(store, null, 2), "utf8");
-  // Drive-Synchronisierung läuft im Hintergrund; lokale Speicherung bleibt die sofortige Rückfallebene.
-  if (DRIVE_SYNC_URL && DRIVE_SYNC_TOKEN) syncStoreToDrive(store).catch(() => {});
+  const serialized = JSON.stringify(store, null, 2);
+  fs.writeFileSync(questionStorePath, serialized, "utf8");
+  const sequence = ++questionStoreSaveSequence;
+  if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) {
+    driveSyncState = { ...driveSyncState, configured: false, status: "Nur lokal gespeichert", error: "Google Drive ist nicht eingerichtet." };
+    return Promise.resolve({ ok: false, localOnly: true, sequence });
+  }
+  const snapshot = JSON.parse(serialized);
+  questionStoreSavePending++;
+  questionStoreSaveChain = questionStoreSaveChain.catch(() => ({ ok: false })).then(async () => {
+    try {
+      await driveRequest({ action: "save", data: snapshot });
+      questionStoreLastSavedSequence = sequence;
+      driveSyncState = { configured: true, status: "Synchronisiert", lastSync: new Date().toISOString(), error: null, savedSequence: sequence };
+      return { ok: true, synced: true, sequence };
+    } catch (error) {
+      driveSyncState = { ...driveSyncState, configured: true, status: "Synchronisierung fehlgeschlagen", error: error.message, failedSequence: sequence };
+      console.error(`Google-Drive-Synchronisierung fehlgeschlagen (Speichervorgang ${sequence}):`, error.message);
+      return { ok: false, error: error.message, sequence };
+    } finally {
+      questionStoreSavePending = Math.max(0, questionStoreSavePending - 1);
+    }
+  });
+  return questionStoreSaveChain;
 }
 
 const FEDERAL_STATES = [
@@ -431,15 +461,6 @@ async function driveRequest(payload) {
   }
   return result;
 }
-async function syncStoreToDrive(store) {
-  try {
-    await driveRequest({ action: "save", data: store });
-    driveSyncState = { configured: true, status: "Synchronisiert", lastSync: new Date().toISOString(), error: null };
-  } catch (error) {
-    driveSyncState = { ...driveSyncState, status: "Synchronisierung fehlgeschlagen", error: error.message };
-    console.error("Google-Drive-Sync:", error.message);
-  }
-}
 app.get("/api/master/drive/status", requireMaster, async (req, res) => {
   const configured = !!(DRIVE_SYNC_URL && DRIVE_SYNC_TOKEN);
   if (!configured) {
@@ -465,7 +486,9 @@ app.get("/api/master/drive/status", requireMaster, async (req, res) => {
 app.post("/api/master/drive/backup", requireMaster, async (req, res) => {
   try {
     const store = readQuestionStore();
-    await driveRequest({ action: "save", data: store });
+    // Manueller Backup-Button nutzt dieselbe Warteschlange wie automatische Saves.
+    const saved = await writeQuestionStore(store);
+    if (!saved.ok) throw new Error(saved.error || "Google Drive hat die Sicherung nicht bestätigt.");
     driveSyncState = { configured: true, status: "Synchronisiert", lastSync: new Date().toISOString(), error: null };
     res.json({ ok: true, questionCount: store.questions.length, categoryCount: store.categories.length, status: driveSyncState });
   } catch (error) {
@@ -751,7 +774,10 @@ app.post("/api/master/questions", requireMaster, async (req, res) => {
     ...(type === "picture" ? { imageData } : {}),
     createdAt: new Date().toISOString()
   };
-  store.questions.unshift(question); writeQuestionStore(store); res.status(201).json({ question, store });
+  store.questions.unshift(question);
+  const saved = await writeQuestionStore(store);
+  if (!saved.ok) return res.status(502).json({ error: `Frage wurde lokal zwischengespeichert, aber Google Drive hat die Sicherung nicht bestätigt: ${saved.error || "Keine Drive-Verbindung"}. Bitte nicht neu laden, bevor die Sicherung erfolgreich ist.` });
+  res.status(201).json({ question, store, driveSaved: true });
 });
 app.put("/api/master/questions/:id", requireMaster, async (req, res) => {
   let store = readQuestionStore();
@@ -779,7 +805,9 @@ app.put("/api/master/questions/:id", requireMaster, async (req, res) => {
   if (type === "picture") q.imageData = imageData; else delete q.imageData;
   delete q.targetLocationId; delete q.targetLocationName; delete q.targetState; delete q.targetLat; delete q.targetLng;
   if (target) Object.assign(q,{targetLocationId:target.id,targetLocationName:target.name,targetState:target.state,targetLat:target.lat,targetLng:target.lng});
-  writeQuestionStore(store); res.json({store});
+  const saved = await writeQuestionStore(store);
+  if (!saved.ok) return res.status(502).json({ error: `Änderung lokal zwischengespeichert, aber Google Drive hat die Sicherung nicht bestätigt: ${saved.error || "Keine Drive-Verbindung"}.` });
+  res.json({store, driveSaved: true});
 });
 app.delete("/api/master/questions/:id", requireMaster, (req, res) => {
   const store = readQuestionStore(); const before = store.questions.length;
@@ -817,6 +845,8 @@ app.post("/api/rooms", requireMaster, (req, res) => {
   const code = makeCode();
   const room = {
     code,
+    createdAt: Date.now(),
+    lastActivityAt: Date.now(),
     maxPlayers,
     settings: { masterPlays: true, quizLeaderOutOfCompetition: false, answerTime: 20, pointsPerQuestion: 100, resultRevealSeconds: 8 },
     quiz: { status: "lobby", startedAt: null, pausedAt: null, endedAt: null },
@@ -1269,6 +1299,36 @@ io.on("connection", socket => {
     }
   });
 });
+
+
+// Leichte Betriebsdiagnose: protokolliert RAM-Spitzen und verhindert, dass
+// vollständig verwaiste Lobbys unbegrenzt im Prozessspeicher bleiben.
+let memoryHighWaterMb = 0;
+setInterval(() => {
+  const memory = process.memoryUsage();
+  const rssMb = Math.round(memory.rss / 1024 / 1024);
+  memoryHighWaterMb = Math.max(memoryHighWaterMb, rssMb);
+  let questionFileMb = 0;
+  try { questionFileMb = Math.round(fs.statSync(questionStorePath).size / 1024 / 1024); } catch (_) {}
+  console.log(`[NQA-RAM] RSS=${rssMb}MB Heap=${Math.round(memory.heapUsed / 1024 / 1024)}MB/${Math.round(memory.heapTotal / 1024 / 1024)}MB Extern=${Math.round(memory.external / 1024 / 1024)}MB Spitze=${memoryHighWaterMb}MB Räume=${rooms.size} Drive-Warteschlange=${questionStoreSavePending} Fragenbibliothek=${questionFileMb}MB`);
+}, 60 * 1000).unref();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of rooms.entries()) {
+    const roomSockets = io.sockets.adapter.rooms.get(code);
+    const hasConnectedSockets = Boolean(roomSockets && roomSockets.size);
+    const lastActivity = Number(room.lastActivityAt || room.createdAt || now);
+    if (!hasConnectedSockets && now - lastActivity > ROOM_IDLE_TTL_MS) {
+      clearPreparedTimers(room);
+      stopQuestionTimer(room);
+      if (room.announcementTimer) clearTimeout(room.announcementTimer);
+      if (room.autoAdvanceTimer) clearTimeout(room.autoAdvanceTimer);
+      rooms.delete(code);
+      console.log(`[NQA-ROOM] Verwaiste Lobby ${code} nach 12 Stunden entfernt.`);
+    }
+  }
+}, 10 * 60 * 1000).unref();
 
 server.listen(PORT, () => {
   console.log(`Nordic Quiz Arena läuft auf Port ${PORT}`);

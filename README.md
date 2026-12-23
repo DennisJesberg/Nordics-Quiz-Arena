@@ -17,3 +17,6 @@
 - Datenübertragungen und Synchronisierungsabläufe weiter prüfen
 - Fragehäufigkeiten (Wertung/Übung) und Gesamtzahl
 - Quizleiter außer Konkurrenz vollständig prüfen/ergänzen
+
+
+DEV2: Serielle Google-Drive-Sicherung mit bestätigtem Speichern bei neuen/geänderten Fragen, RAM- und Warteschlangen-Diagnose sowie Bereinigung vollständig verwaister Lobbys nach 12 Stunden.
