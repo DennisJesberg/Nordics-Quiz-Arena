@@ -3,6 +3,8 @@ const FILE_ID_PROPERTY = "NQA_QUESTIONS_FILE_ID";
 const TOKEN_PROPERTY = "SYNC_TOKEN";
 const QUIZ_RUNS_FILE_NAME = "NordicQuizArena_Quizabend_Historie.json";
 const QUIZ_RUNS_FILE_ID_PROPERTY = "NQA_QUIZ_RUNS_FILE_ID";
+const QUESTION_DELTAS_FOLDER_PROPERTY = "NQA_QUESTION_DELTAS_FOLDER_ID";
+const QUESTION_DELTAS_FOLDER_NAME = "NordicQuizArena_Fragen_Aenderungen";
 
 function doGet() {
   return jsonResponse({ success: true, service: "Nordic Quiz Arena", status: "online" });
@@ -18,6 +20,8 @@ function doPost(e) {
     if (request.action === "save") return saveQuestions(request.data);
     if (request.action === "load") return loadQuestions();
     if (request.action === "status") return questionLibraryStatus();
+    if (request.action === "saveQuestion") return saveSingleQuestion(request.data);
+    if (request.action === "deleteQuestion") return deleteSingleQuestion(request.questionId);
     if (request.action === "saveQuizRun") return saveQuizRun(request.data);
     if (request.action === "loadQuizRuns") return loadQuizRuns();
     if (request.action === "replaceQuizRuns") return replaceQuizRuns(request.data);
@@ -25,6 +29,99 @@ function doPost(e) {
   } catch (error) {
     return jsonResponse({ success: false, error: String(error.message || error) });
   }
+}
+
+// Einzelne Fragen werden als kleine Delta-Dateien gespeichert. Die bisherige
+// Gesamtbibliothek bleibt als unveränderte Basisdatei erhalten.
+function getQuestionDeltasFolder(createIfMissing) {
+  const props = PropertiesService.getScriptProperties();
+  let folderId = props.getProperty(QUESTION_DELTAS_FOLDER_PROPERTY);
+  if (folderId) {
+    try { return Drive.Files.get(folderId, { fields: "id,name,mimeType" }); }
+    catch (_) { props.deleteProperty(QUESTION_DELTAS_FOLDER_PROPERTY); folderId = null; }
+  }
+  if (!createIfMissing) return null;
+  const folder = Drive.Files.create({
+    name: QUESTION_DELTAS_FOLDER_NAME,
+    mimeType: "application/vnd.google-apps.folder",
+    appProperties: { application: "NordicQuizArena", contentType: "question-deltas" }
+  }, null, { fields: "id,name" });
+  props.setProperty(QUESTION_DELTAS_FOLDER_PROPERTY, folder.id);
+  return folder;
+}
+
+function listQuestionDeltaFiles(folderId) {
+  const out = [];
+  let pageToken;
+  do {
+    const options = { q: "'" + folderId + "' in parents and trashed=false", pageSize: 1000, fields: "nextPageToken,files(id,name,appProperties)" };
+    if (pageToken) options.pageToken = pageToken;
+    const page = Drive.Files.list(options);
+    out.push.apply(out, page.files || []);
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return out;
+}
+
+function readDriveJsonFile(fileId) {
+  const response = UrlFetchApp.fetch(
+    "https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media",
+    { method: "get", headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }
+  );
+  if (response.getResponseCode() !== 200) throw new Error("Google Drive Fehler beim Lesen einer Frage: " + response.getResponseCode());
+  return JSON.parse(response.getContentText("UTF-8"));
+}
+
+function writeQuestionDelta(questionId, questionOrNull) {
+  if (!questionId) throw new Error("Fragen-ID fehlt");
+  const folder = getQuestionDeltasFolder(true);
+  const files = listQuestionDeltaFiles(folder.id);
+  const existing = files.find(file => file.appProperties && file.appProperties.questionId === String(questionId));
+  const isDelete = questionOrNull === null;
+  const name = "question_" + String(questionId).replace(/[^a-zA-Z0-9_-]/g, "_") + ".json";
+  const data = isDelete ? { questionId: String(questionId), deleted: true, updatedAt: new Date().toISOString() } : { questionId: String(questionId), deleted: false, question: questionOrNull };
+  const blob = Utilities.newBlob(JSON.stringify(data), "application/json", name);
+  if (existing) {
+    Drive.Files.update({ mimeType: "application/json", appProperties: { application: "NordicQuizArena", questionId: String(questionId), contentType: "question-delta" } }, existing.id, blob, { fields: "id,name" });
+  } else {
+    Drive.Files.create({ name: name, mimeType: "application/json", parents: [folder.id], appProperties: { application: "NordicQuizArena", questionId: String(questionId), contentType: "question-delta" } }, blob, { fields: "id,name" });
+  }
+  return jsonResponse({ success: true, message: isDelete ? "Frage gelöscht" : "Frage einzeln gespeichert", questionId: String(questionId) });
+}
+
+function saveSingleQuestion(question) {
+  if (!question || !question.id || typeof question !== "object") return jsonResponse({ success: false, error: "Ungültige Frage erhalten" });
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); return writeQuestionDelta(question.id, question); }
+  finally { if (lock.hasLock()) lock.releaseLock(); }
+}
+
+function deleteSingleQuestion(questionId) {
+  if (!questionId) return jsonResponse({ success: false, error: "Fragen-ID fehlt" });
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); return writeQuestionDelta(questionId, null); }
+  finally { if (lock.hasLock()) lock.releaseLock(); }
+}
+
+function applyQuestionDeltas(baseData) {
+  const folder = getQuestionDeltasFolder(false);
+  if (!folder) return baseData;
+  const files = listQuestionDeltaFiles(folder.id);
+  const byId = new Map((baseData.questions || []).map(question => [String(question.id), question]));
+  files.forEach(file => {
+    const delta = readDriveJsonFile(file.id);
+    if (!delta || !delta.questionId) return;
+    if (delta.deleted) byId.delete(String(delta.questionId));
+    else if (delta.question && delta.question.id) byId.set(String(delta.questionId), delta.question);
+  });
+  baseData.questions = Array.from(byId.values());
+  return baseData;
+}
+
+function clearQuestionDeltas() {
+  const folder = getQuestionDeltasFolder(false);
+  if (!folder) return;
+  listQuestionDeltaFiles(folder.id).forEach(file => Drive.Files.delete(file.id));
 }
 
 function saveQuestions(data) {
@@ -48,6 +145,7 @@ function saveQuestions(data) {
       }, blob, { fields: "id,name" });
       properties.setProperty(FILE_ID_PROPERTY, file.id);
     }
+    clearQuestionDeltas();
     return jsonResponse({ success: true, message: "Fragenbibliothek gespeichert", fileName: file.name });
   } finally {
     if (lock.hasLock()) lock.releaseLock();
@@ -88,7 +186,8 @@ function loadQuestions() {
     }
   );
   if (response.getResponseCode() !== 200) throw new Error("Google Drive Fehler: " + response.getResponseCode());
-  return jsonResponse({ success: true, data: JSON.parse(response.getContentText("UTF-8")) });
+  const data = JSON.parse(response.getContentText("UTF-8"));
+  return jsonResponse({ success: true, data: applyQuestionDeltas(data) });
 }
 
 function saveQuizRun(run) {

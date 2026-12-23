@@ -385,6 +385,11 @@ let questionStoreSaveSequence = 0;
 let questionStoreLastSavedSequence = 0;
 let questionStoreSavePending = 0;
 
+function writeQuestionStoreLocalOnly(store) {
+  fs.mkdirSync(path.dirname(questionStorePath), { recursive: true });
+  fs.writeFileSync(questionStorePath, JSON.stringify(store, null, 2), "utf8");
+}
+
 function writeQuestionStore(store) {
   fs.mkdirSync(path.dirname(questionStorePath), { recursive: true });
   const serialized = JSON.stringify(store, null, 2);
@@ -775,9 +780,17 @@ app.post("/api/master/questions", requireMaster, async (req, res) => {
     createdAt: new Date().toISOString()
   };
   store.questions.unshift(question);
-  const saved = await writeQuestionStore(store);
-  if (!saved.ok) return res.status(502).json({ error: `Frage wurde lokal zwischengespeichert, aber Google Drive hat die Sicherung nicht bestätigt: ${saved.error || "Keine Drive-Verbindung"}. Bitte nicht neu laden, bevor die Sicherung erfolgreich ist.` });
-  res.status(201).json({ question, store, driveSaved: true });
+  writeQuestionStoreLocalOnly(store);
+  try {
+    if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) throw new Error("Google Drive ist nicht eingerichtet.");
+    await driveRequest({ action: "saveQuestion", data: question });
+    driveSyncState = { configured: true, status: "Frage einzeln synchronisiert", lastSync: new Date().toISOString(), error: null };
+    res.status(201).json({ question, store, driveSaved: true, incremental: true });
+  } catch (error) {
+    driveSyncState = { ...driveSyncState, configured: true, status: "Frage lokal gespeichert – Drive-Sicherung fehlgeschlagen", error: error.message };
+    console.error("Einzelspeicherung der Frage fehlgeschlagen:", error.message);
+    res.status(502).json({ error: `Frage lokal gespeichert, aber Google Drive hat die Einzelsicherung nicht bestätigt: ${error.message}. Bitte nicht neu laden, bevor die Synchronisierung wiederhergestellt ist.` });
+  }
 });
 app.put("/api/master/questions/:id", requireMaster, async (req, res) => {
   let store = readQuestionStore();
@@ -805,15 +818,33 @@ app.put("/api/master/questions/:id", requireMaster, async (req, res) => {
   if (type === "picture") q.imageData = imageData; else delete q.imageData;
   delete q.targetLocationId; delete q.targetLocationName; delete q.targetState; delete q.targetLat; delete q.targetLng;
   if (target) Object.assign(q,{targetLocationId:target.id,targetLocationName:target.name,targetState:target.state,targetLat:target.lat,targetLng:target.lng});
-  const saved = await writeQuestionStore(store);
-  if (!saved.ok) return res.status(502).json({ error: `Änderung lokal zwischengespeichert, aber Google Drive hat die Sicherung nicht bestätigt: ${saved.error || "Keine Drive-Verbindung"}.` });
-  res.json({store, driveSaved: true});
+  writeQuestionStoreLocalOnly(store);
+  try {
+    if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) throw new Error("Google Drive ist nicht eingerichtet.");
+    await driveRequest({ action: "saveQuestion", data: q });
+    driveSyncState = { configured: true, status: "Frage einzeln synchronisiert", lastSync: new Date().toISOString(), error: null };
+    res.json({ store, driveSaved: true, incremental: true });
+  } catch (error) {
+    driveSyncState = { ...driveSyncState, configured: true, status: "Änderung lokal gespeichert – Drive-Sicherung fehlgeschlagen", error: error.message };
+    console.error("Einzelspeicherung der geänderten Frage fehlgeschlagen:", error.message);
+    res.status(502).json({ error: `Änderung lokal gespeichert, aber Google Drive hat die Einzelsicherung nicht bestätigt: ${error.message}.` });
+  }
 });
-app.delete("/api/master/questions/:id", requireMaster, (req, res) => {
+app.delete("/api/master/questions/:id", requireMaster, async (req, res) => {
   const store = readQuestionStore(); const before = store.questions.length;
   store.questions = store.questions.filter(x => x.id !== req.params.id);
   if (store.questions.length === before) return res.status(404).json({ error: "Frage nicht gefunden." });
-  writeQuestionStore(store); res.json(store);
+  writeQuestionStoreLocalOnly(store);
+  try {
+    if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN) throw new Error("Google Drive ist nicht eingerichtet.");
+    await driveRequest({ action: "deleteQuestion", questionId: req.params.id });
+    driveSyncState = { configured: true, status: "Frage einzeln gelöscht", lastSync: new Date().toISOString(), error: null };
+    res.json({ ...store, driveSaved: true, incremental: true });
+  } catch (error) {
+    driveSyncState = { ...driveSyncState, configured: true, status: "Löschung lokal gespeichert – Drive-Sicherung fehlgeschlagen", error: error.message };
+    console.error("Einzellöschung der Frage fehlgeschlagen:", error.message);
+    res.status(502).json({ error: `Frage lokal gelöscht, aber Google Drive hat die Änderung nicht bestätigt: ${error.message}.` });
+  }
 });
 
 function requireMaster(req, res, next) {
