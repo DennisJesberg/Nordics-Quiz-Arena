@@ -446,15 +446,12 @@ app.get("/api/master/drive/status", requireMaster, async (req, res) => {
     return res.json({ ...driveSyncState, configured: false, status: "Nicht eingerichtet", setupNeeded: true, reachable: false, libraryExists: false });
   }
 
-  // Echter, nicht verändernder Verbindungstest: Die Bridge wird nur zum Laden
-  // abgefragt. Es werden dabei keine Daten in Google Drive geschrieben.
+  // Kleiner Verbindungstest: Nur Dateimetadaten abfragen, niemals die
+  // komplette Fragenbibliothek herunterladen. Der eigentliche Bibliotheksabruf
+  // bleibt ausschließlich den Lade-/Wiederherstellungsfunktionen vorbehalten.
   try {
-    const result = await driveRequest({ action: "load" });
-    const libraryExists = result.data !== null && result.data !== undefined;
-    if (libraryExists && (!Array.isArray(result.data.categories) || !Array.isArray(result.data.questions))) {
-      throw new Error("Google Drive ist erreichbar, aber die gespeicherte Fragenbibliothek hat ein ungültiges Format.");
-    }
-
+    const result = await driveRequest({ action: "status" });
+    const libraryExists = Boolean(result.libraryExists);
     const status = libraryExists
       ? "Verbunden – Fragenbibliothek vorhanden"
       : "Verbunden – noch keine Sicherung vorhanden";

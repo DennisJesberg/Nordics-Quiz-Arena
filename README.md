@@ -1,15 +1,19 @@
-# Nordic Quiz Arena V1.6.70
+# Nordic Quiz Arena V1.6.71 – Entwicklungsstand 1
 
-## Änderungen gegenüber V1.6.69
-- Städteverwaltung: Jede gespeicherte Stadt erhält automatisch eine Statusanzeige. Ein Häkchen erscheint, sobald eine Kartenfrage mit genau dieser Stadt als Ziel in der Fragenbibliothek vorhanden ist. Nach dem Speichern oder Löschen einer Frage wird die Anzeige aktualisiert; sie wird aus den gespeicherten Daten abgeleitet.
-- Quizverwaltung: Fragen können bei der Zusammenstellung nach Bundesland gefiltert werden. „Alle Bundesländer“ zeigt wieder die gesamte Fragenbibliothek. Die bereits in einer Runde gespeicherten Fragen und ihre Reihenfolge bleiben beim Filtern unangetastet.
-- Quizleiter außer Konkurrenz: Der Quizleiter kann vor Beginn des Quizabends in den Spieleinstellungen die Teilnahme außer Konkurrenz aktivieren. Die Einstellung wird beim Start für den gesamten Quizabend übernommen und während des laufenden Abends gesperrt. Der Quizleiter beantwortet Fragen normal und sammelt persönliche Punkte, erscheint aber nicht in der offiziellen Live- oder Abschlussrangliste und wird nicht in die regulären Spielerstatistiken aufgenommen. Die persönlichen Punkte werden im Masterbereich und am Quizabend-Ende separat ausgewiesen.
+## Änderungen in diesem Entwicklungsstand
+- Google-Drive-Verbindungsprüfung lädt nicht mehr die vollständige Fragenbibliothek.
+- Neue Apps-Script-Aktion `status` prüft die gespeicherte Datei ausschließlich über Metadaten.
+- Vollständige Bibliotheksdaten werden weiterhin nur über die vorhandenen Lade- und Wiederherstellungsaktionen übertragen.
 
-## Beibehaltung aus V1.6.69
-- Übungsfragen und zufällige Antwortmischung bleiben erhalten.
+## Grundlage
+- Nordic Quiz Arena V1.6.70 Fix 1
 
-## Prüfung
-- JavaScript-Syntaxprüfung für `server.js` und `public/app.js`.
-- ZIP-Integritätsprüfung.
-- Statische Funktionsprüfungen für die neuen UI-Elemente und Serverlogik.
-- Kein Live-Test mit mehreren Render-Spielern oder Google-Drive-Deployment durchgeführt.
+## Prüfungen
+- ZIP-Integrität und JavaScript-Syntaxprüfung nach Erstellung.
+- Kein Live-Test gegen das produktive Google Apps Script oder Render durchgeführt.
+
+## Noch offen für V1.6.71
+- RAM-Diagnose und Speicheroptimierung
+- Datenübertragungen und Synchronisierungsabläufe weiter prüfen
+- Fragehäufigkeiten (Wertung/Übung) und Gesamtzahl
+- Quizleiter außer Konkurrenz vollständig prüfen/ergänzen

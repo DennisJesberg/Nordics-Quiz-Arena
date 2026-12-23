@@ -17,6 +17,7 @@ function doPost(e) {
     }
     if (request.action === "save") return saveQuestions(request.data);
     if (request.action === "load") return loadQuestions();
+    if (request.action === "status") return questionLibraryStatus();
     if (request.action === "saveQuizRun") return saveQuizRun(request.data);
     if (request.action === "loadQuizRuns") return loadQuizRuns();
     if (request.action === "replaceQuizRuns") return replaceQuizRuns(request.data);
@@ -50,6 +51,28 @@ function saveQuestions(data) {
     return jsonResponse({ success: true, message: "Fragenbibliothek gespeichert", fileName: file.name });
   } finally {
     if (lock.hasLock()) lock.releaseLock();
+  }
+}
+
+
+// Liefert nur den Verbindungs- und Dateistatus. Der Dateiinhalt wird nicht gelesen.
+function questionLibraryStatus() {
+  const fileId = PropertiesService.getScriptProperties().getProperty(FILE_ID_PROPERTY);
+  if (!fileId) {
+    return jsonResponse({ success: true, reachable: true, libraryExists: false });
+  }
+  try {
+    // Metadatenprüfung statt alt=media: dadurch wird keine JSON-Fragenbibliothek
+    // übertragen und kein großer Dateiinhalt im Apps-Script-RAM aufgebaut.
+    const file = Drive.Files.get(fileId, { fields: "id,name,mimeType" });
+    return jsonResponse({
+      success: true,
+      reachable: true,
+      libraryExists: Boolean(file && file.id),
+      fileName: file && file.name ? file.name : FILE_NAME
+    });
+  } catch (error) {
+    throw new Error("Google Drive ist erreichbar, aber die gespeicherte Fragenbibliothek konnte nicht geprüft werden: " + String(error.message || error));
   }
 }
 
